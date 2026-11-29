@@ -6,16 +6,19 @@
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:h5": "uni build",
     "build:mp-weixin": "uni build -p mp-weixin",
-    "build:mp-weixin:release": "node scripts/assert-production-data.mjs && uni build -p mp-weixin",
+    "build:mp-weixin:release": "node scripts/check-cookbook-release.mjs && uni build -p mp-weixin",
     "validate:m2": "node scripts/validate-m2-content.mjs",
     "validate:m3": "node scripts/validate-m3.mjs",
     "validate:m4": "node scripts/validate-m4.mjs",
     "validate:m5": "node scripts/validate-m5.mjs",
     "validate:m6": "node scripts/validate-m6.mjs",
-    "validate:h5": "npm run build:h5 && node scripts/run-h5-tests.mjs",
-    "release:check": "node scripts/assert-production-data.mjs",
+    "validate:h5": "VITE_DATA_MODE=demo uni build && node scripts/run-h5-tests.mjs flows.spec.ts",
+    "release:check": "node scripts/check-cookbook-release.mjs",
     "check:m6": "node scripts/check-m6-acceptance.mjs",
-    "type-check": "vue-tsc --noEmit"
+    "type-check": "vue-tsc --noEmit",
+    "build:mp-weixin:personalized": "node scripts/assert-production-data.mjs && uni build -p mp-weixin",
+    "validate:h5:release": "uni build && node scripts/run-h5-tests.mjs release.spec.ts",
+    "release:check:personalized": "node scripts/assert-production-data.mjs"
   },
   "dependencies": {
     "vue": "^3.4.21"

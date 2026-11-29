@@ -3,7 +3,7 @@
     <text class="title">体质参考</text>
     <view v-if="!available" class="card">
       <text class="card-title">问卷暂未开放</text>
-      <text class="copy">只有取得正式授权并经专业审核的题库才会在这里显示。未填写不影响使用通用季节食谱。</text>
+      <text class="copy">你可以在“今日”查看菜谱，或在“食材”里按已有材料查找。</text>
     </view>
     <template v-else>
       <text class="copy">请选择最接近近期日常感受的选项。结果只作生活方式参考，不用于诊断疾病或证候。</text>

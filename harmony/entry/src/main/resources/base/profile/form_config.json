@@ -1,0 +1,22 @@
+{
+  "forms": [
+    {
+      "name": "TodayRecipe",
+      "displayName": "$string:widget_title",
+      "description": "$string:widget_desc",
+      "src": "./ets/widget/TodayCard.ets",
+      "uiSyntax": "arkts",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": true,
+      "scheduledUpdateTime": "06:00",
+      "updateDuration": 0,
+      "defaultDimension": "2*4",
+      "supportDimensions": [
+        "2*4"
+      ],
+      "designWidth": 720,
+      "autoDesignWidth": true
+    }
+  ]
+}

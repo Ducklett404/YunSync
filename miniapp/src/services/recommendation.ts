@@ -127,9 +127,9 @@ export function rankM3Recommendations(
     if (bundleIds.has(recipe.id)) score += 100
     if (recipe.regions.includes('全国')) score += 4
     if (region && recipe.regions.includes(region)) score += 12
-    score += feelingScore(recipe, checkIn)
+    if (recipe.reviewStatus !== 'published') score += feelingScore(recipe, checkIn)
     score += preferenceScore(recipe, profile)
-    score += constitutionReferenceScore(recipe, profile)
+    if (recipe.reviewStatus !== 'published') score += constitutionReferenceScore(recipe, profile)
     score += weatherFitScore(recipe, weather)
     if (recentMainRecipeIds.includes(recipe.id)) score -= 60
     return { recipe, score }
@@ -138,7 +138,9 @@ export function rankM3Recommendations(
   ranked.sort((left, right) => right.score - left.score || left.recipe.id.localeCompare(right.recipe.id))
   const selected = ranked.slice(0, 3).map(({ recipe }) => ({ ...recipe }))
   const repeatedAvoided = Boolean(recentMainRecipeIds.length && selected[0] && !recentMainRecipeIds.includes(selected[0].id))
-  const reasons = explanation(calendar, weather, profile, checkIn, filteredCount, repeatedAvoided)
+  const reasons = selected[0]?.reviewStatus === 'published'
+    ? [selected[0].reason]
+    : explanation(calendar, weather, profile, checkIn, filteredCount, repeatedAvoided)
   if (selected[0]) selected[0].reason = reasons.join('；')
   const bundleRecipeSelected = selected.some((recipe) => bundleIds.has(recipe.id))
 

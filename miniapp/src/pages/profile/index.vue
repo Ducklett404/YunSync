@@ -1,6 +1,5 @@
 <template>
   <view class="page">
-    <view class="demo-badge">DEMO · 仅本机保存</view>
     <text class="title">我的</text>
     <text class="copy">管理收藏、浏览记录和轻量档案。日常饮食建议不替代诊疗。</text>
 
@@ -11,7 +10,7 @@
         <view class="saved-copy">
           <text class="saved-name">{{ item.name }}</text>
           <text class="helper">{{ item.statusLabel }} · {{ item.updatedAt.slice(0, 10) }}</text>
-          <text v-if="item.versionChanged" class="helper">版本已更新：{{ item.version }} → {{ item.currentVersion }}</text>
+          <text v-if="item.versionChanged" class="helper">当前食谱版本：{{ item.currentVersion }}</text>
         </view>
         <view class="saved-actions">
           <button v-if="item.available" class="small-button" tabindex="0" @click="openRecipe(item.recipeId)" @keydown.enter="openRecipe(item.recipeId)">查看</button>
@@ -24,16 +23,19 @@
       <text class="section-title">基本情况</text>
       <text class="label">城市</text>
       <picker :range="cities" :value="cityIndex" @change="onCityChange"><view class="field">{{ form.city }}⌄</view></picker>
+      <template v-if="personalized || form.serviceScope !== 'adult'">
       <text class="label">年龄段</text>
       <picker :range="ageGroups" :value="ageIndex" @change="onAgeChange"><view class="field">{{ form.ageGroup }}⌄</view></picker>
       <text class="label">适用人群</text>
       <picker :range="scopeLabels" :value="scopeIndex" @change="onScopeChange"><view class="field">{{ scopeLabels[scopeIndex] }}⌄</view></picker>
       <text v-if="form.serviceScope !== 'adult'" class="warning-copy">当前版本不为该人群自动生成个体化饮食推荐。</text>
 
-      <text class="section-title spaced">安全信息</text>
-      <text class="helper">以下内容优先用于拦截。多项请用顿号或逗号分隔；没有可留空。</text>
+      </template>
+      <text class="section-title spaced">食材忌口</text>
+      <text class="helper">填写后将排除含这些食材的菜谱。多项可用顿号分隔。</text>
       <text class="label">已知过敏或不耐受</text>
       <input v-model="allergenText" class="field input" placeholder="如：花生、牛奶、蒜" />
+      <template v-if="personalized || form.medicalConditions.length || form.medications.length || form.doctorDietRestrictions.length">
       <text class="label">已确诊情况</text>
       <input v-model="conditionText" class="field input" placeholder="填写后将暂停自动个体化推荐" />
       <text class="label">正在使用的药物</text>
@@ -42,15 +44,16 @@
       <input v-model="restrictionText" class="field input" placeholder="如：忌花生；低钾饮食" />
       <text class="helper">能对应具体食材的限制会硬过滤；需要营养成分或质地数据的限制会停止推荐。</text>
 
+      </template>
       <text class="section-title spaced">饮食偏好</text>
       <view class="chips">
         <button v-for="item in preferences" :key="item" class="chip" :class="{ active: form.preferences.includes(item) }" size="mini" @tap="togglePreference(item)">{{ item }}</button>
       </view>
 
-      <view class="interest-row">
+      <view v-if="constitutionSurveyAvailable" class="interest-row">
         <view>
           <text class="interest-title">愿意稍后填写体质参考问卷</text>
-          <text class="helper">{{ constitutionSurveyAvailable ? '问卷已配置；开启意愿后可进入填写。' : '仅记录意愿；问卷尚未授权，当前不会启用。' }}</text>
+          <text class="helper">开启后可填写问卷。</text>
         </view>
         <switch :checked="form.constitutionSurveyInterest" color="#123d35" @change="onSurveyInterestChange" />
       </view>
@@ -63,9 +66,9 @@
     <view class="safety-note">高热、胸痛、呼吸困难等情况不适合使用日常饮食推荐，应及时就医。儿童、孕哺期、复杂慢病、肿瘤治疗期、透析期和进食障碍人群当前均在服务范围外。</view>
     <view class="form-card">
       <text class="section-title">本机记录与隐私</text>
-      <text class="helper">档案和体感用于安全筛查；收藏、浏览记录和食谱反馈只保存在当前设备，不跨设备同步。当前无需定位权限，可手动选择城市。反馈只记录所选选项和食谱版本，请勿填写个人健康信息。</text>
-      <text class="identity-line">运营主体：{{ runtimeConfig.legalEntity || '尚未配置（演示环境）' }}</text>
-      <text class="identity-line">隐私联系人：{{ runtimeConfig.privacyContact || '尚未配置（演示环境）' }}</text>
+      <text class="helper">收藏、浏览和反馈保存在当前设备。你可以手动选择城市，也可以随时导出或删除本机记录。</text>
+      <text v-if="runtimeConfig.legalEntity" class="identity-line">运营主体：{{ runtimeConfig.legalEntity }}</text>
+      <text v-if="runtimeConfig.privacyContact" class="identity-line">隐私联系人：{{ runtimeConfig.privacyContact }}</text>
       <text v-if="runtimeConfig.privacyNoticeVersion" class="helper">隐私说明版本：{{ runtimeConfig.privacyNoticeVersion }}</text>
       <text class="helper">“导出”会把当前设备内由云循保存的数据复制为 JSON；请自行妥善保管，其中可能包含你填写的健康相关信息。</text>
       <button class="small-button privacy-button" tabindex="0" @click="exportLocalData" @keydown.enter="exportLocalData">导出我的本机数据</button>
@@ -80,6 +83,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import { personalized } from '../../data/m2'
 import { loadProfile, saveProfile } from '../../services/profile'
 import { runtimeConfig } from '../../config/runtime'
 import { cloudApiEnabled } from '../../adapters/cloud'
@@ -217,7 +221,6 @@ function save() {
 
 <style scoped>
 .page { padding: 40rpx 30rpx 60rpx; }
-.demo-badge { display: inline-block; padding: 8rpx 14rpx; color: #7b561d; background: #f5e8c8; border-radius: 999rpx; font-size: 22rpx; }
 .title, .copy, .label, .section-title, .helper, .warning-copy, .interest-title, .identity-line { display: block; }
 .title { margin-top: 28rpx; font-family: serif; font-size: 50rpx; font-weight: 700; }
 .copy { margin-top: 12rpx; color: #66766f; font-size: 26rpx; line-height: 1.7; }

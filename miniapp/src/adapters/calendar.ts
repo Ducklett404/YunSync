@@ -1,5 +1,5 @@
 import { runtimeConfig } from '../config/runtime'
-import { hasApprovedOfflineCalendarBaseline, resolveDemoCalendar, resolveFestival } from '../data/m2'
+import { hasApprovedOfflineCalendarBaseline, resolveCalendar, resolveFestival } from '../data/m2'
 import type { CalendarContext } from '../types/domain'
 
 export interface CalendarAdapter {
@@ -13,7 +13,7 @@ export class DemoCalendarAdapter implements CalendarAdapter {
   }
 
   async getDate(input?: Date | string): Promise<CalendarContext> {
-    return resolveDemoCalendar(input)
+    return resolveCalendar(input)
   }
 }
 
@@ -39,8 +39,9 @@ export class HkoCalendarAdapter implements CalendarAdapter {
   }
 
   async getDate(input?: Date | string): Promise<CalendarContext> {
-    const fallback = resolveDemoCalendar(input)
+    const fallback = resolveCalendar(input)
     const dateKey = fallback.dateKey
+    if (hasApprovedOfflineCalendarBaseline(dateKey)) return fallback
     try {
       const response = await uni.request({
         url: `https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php?date=${dateKey}`,
@@ -68,13 +69,7 @@ export class HkoCalendarAdapter implements CalendarAdapter {
         updatedAt: new Date().toISOString(),
       }
     } catch {
-      const approvedOffline = hasApprovedOfflineCalendarBaseline(dateKey)
-      return {
-        ...fallback,
-        source: approvedOffline ? `${fallback.source}（已校验离线数据）` : fallback.source,
-        isDemo: !approvedOffline,
-        reviewStatus: approvedOffline ? 'approved' : 'draft',
-      }
+      return fallback
     }
   }
 }

@@ -5,7 +5,7 @@ import { rankM3Recommendations } from './recommendation'
 import { matchPantryRecipes } from './pantry'
 import { screenSafety } from './safety'
 import { runtimeConfig } from '../config/runtime'
-import { m2RecipeLibrary } from '../data/m2'
+import { m2RecipeLibrary, personalized } from '../data/m2'
 import type {
   DailyCheckIn,
   M1AcceptanceScenario,
@@ -136,9 +136,9 @@ export async function getTodayExperience({
           },
         }
       }
-      return { safety, message: '当前食谱库没有符合这些条件的推荐，可调整体感或到食材页尝试。' }
+      return { safety, message: '当前食谱库没有符合这些条件的菜谱。' }
     } catch {
-      // 云 API 不可用时继续执行本地确定性规则，保留离线演示能力。
+      // 云 API 不可用时继续执行本地确定性规则，使用本机食谱。
     }
   }
 
@@ -158,12 +158,12 @@ export async function getTodayExperience({
   const localProfile = naturalText.trim()
     ? { ...profile, allergens: [...new Set([...profile.allergens, ...naturalRestrictions(naturalText)])] }
     : profile
-  if (/(手上有|家里有|现成|冰箱|食材|做什么|做点|做饭)/.test(naturalText)) {
+  if (naturalText.trim() && (!personalized || /(手上有|家里有|现成|冰箱|食材|做什么|做点|做饭)/.test(naturalText))) {
     const known = new Set(m2RecipeLibrary.flatMap(recipe => recipe.ingredients.map(item => item.name)))
     ;['鸡蛋', '西红柿', '豆腐', '蒜', '青菜', '面粉', '梨', '萝卜'].forEach(item => known.add(item))
     const restrictions = naturalRestrictions(naturalText)
     const ingredients = [...known].filter(item => naturalText.includes(item) && !restrictions.includes(item)).slice(0, 15)
-    if (!ingredients.length) return { safety, message: '没有识别到当前审核食谱库可匹配的食材，请到食材页逐项选择。' }
+    if (!ingredients.length) return { safety, message: '没有识别到当前食谱库可匹配的食材，请到食材页逐项选择。' }
     const matched = matchPantryRecipes({
       ingredients, tools: ['汤锅', '炒锅', '菜刀'], maxMinutes: 45,
       targetServings: 2, maxAdditionalIngredients: 1,
@@ -172,7 +172,7 @@ export async function getTodayExperience({
     return { safety, model: {
       calendar, weather, main: matched.matches[0].recipe,
       alternatives: matched.matches.slice(1, 3).map(item => item.recipe),
-      recommendationReasons: ['本机审核食谱与已识别食材匹配', '按汤锅、炒锅、菜刀等常用厨具估算；请在食材页核对实际条件'],
+      recommendationReasons: ['按你提供的食材匹配', '按汤锅、炒锅、菜刀等常用厨具估算；请在食材页核对实际条件'],
       fallbackUsed: true, aiStatus: 'rules_fallback',
       usedFactors: { weather: weather.text, region: profile.city, feelings: fallbackCheckIn.feelings, ingredients },
     } }

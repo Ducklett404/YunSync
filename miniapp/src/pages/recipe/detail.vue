@@ -1,7 +1,6 @@
 <template>
   <view class="page">
     <view v-if="recipe" class="content">
-      <view v-if="recipe.isDemo" class="demo-badge">DEMO · 未经正式专业签署</view>
       <text class="category">{{ recipe.category }}</text>
       <text class="title">{{ recipe.name }}</text>
       <text v-if="offlineCopy" class="item-note">当前显示本机副本 · {{ recipe.version }}</text>
@@ -66,8 +65,8 @@
       <view class="trace-card">
         <text class="trace-title">来源与版本</text>
         <text class="trace-line">{{ recipe.sourceNote }}</text>
-        <text class="trace-line">来源标识：{{ recipe.source }}</text>
-        <text class="trace-line">版本：{{ recipe.version }} · 状态：{{ recipe.reviewStatus }}</text>
+        <text class="trace-line">来源：{{ recipe.source }}</text>
+        <text class="trace-line">版本：{{ recipe.version }}</text>
       </view>
 
       <view class="section">
@@ -76,7 +75,7 @@
         <view class="feedback-options">
           <button v-for="option in feedbackOptions" :key="option.kind" class="feedback-button" :class="{ selected: feedback?.kind === option.kind && feedback?.version === recipe.version }" tabindex="0" @click="submitFeedback(option.kind)" @keydown.enter="submitFeedback(option.kind)">{{ option.label }}</button>
         </view>
-        <text v-if="feedback" class="item-note">已记录：{{ feedbackLabels[feedback.kind] }} · {{ feedback.version }}{{ feedback.version !== recipe.version ? '（旧版本反馈，可重新选择）' : '' }}</text>
+        <text v-if="feedback" class="item-note">已记录：{{ feedbackLabels[feedback.kind] }}{{ feedback.version !== recipe.version ? '（旧版本反馈，可重新选择）' : '' }}</text>
       </view>
     </view>
 
@@ -112,7 +111,7 @@ const feedback = ref<RecipeFeedback>()
 const unavailableReason = ref('内容已移除或链接无效')
 const storageMessage = ref('')
 const contentOptions = { allowDemoContent: runtimeConfig.dataMode === 'demo' }
-const recordOptions = computed(() => ({ ...contentOptions, fromCloud: cloudApiEnabled() && !offlineCopy.value }))
+const recordOptions = computed(() => ({ ...contentOptions, fromCloud: recipe.value?.reviewStatus !== 'published' && cloudApiEnabled() && !offlineCopy.value }))
 const feedbackOptions = (Object.keys(feedbackLabels) as FeedbackKind[]).map((kind) => ({ kind, label: feedbackLabels[kind] }))
 const targetServings = ref<number>()
 const cooking = ref<{ version: string; index: number }>()
@@ -151,7 +150,7 @@ async function refreshRecipe() {
   const id = recipeId.value
   const version = expectedVersion.value
   const local = getRecipeById(id)
-  const useCloud = Boolean(id && cloudApiEnabled())
+  const useCloud = Boolean(id && cloudApiEnabled() && local?.reviewStatus !== 'published')
   let current = local
   let usingOfflineCopy = false
   let reason: string | undefined
@@ -240,7 +239,6 @@ onUnload(() => { detailRequestId += 1 })
 .cooking-action { margin-top: 9rpx; color: #142b26; font-size: 29rpx; line-height: 1.6; }
 .cooking-actions { margin-top: 18rpx; }
 .page { min-height: 100vh; padding: 30rpx 28rpx 60rpx; box-sizing: border-box; }
-.demo-badge { display: inline-block; padding: 8rpx 14rpx; color: #7b561d; background: #f5e8c8; border-radius: 999rpx; font-size: 22rpx; font-weight: 700; }
 .category { display: block; margin-top: 30rpx; color: #8f5f18; font-size: 24rpx; font-weight: 700; }
 .title { display: block; margin-top: 8rpx; font-family: serif; font-size: 52rpx; font-weight: 800; }
 .meta, .reason, .scale-note { display: block; margin-top: 14rpx; color: #66766f; font-size: 24rpx; line-height: 1.7; }

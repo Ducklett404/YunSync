@@ -1,9 +1,9 @@
 import type { CalendarContext, RecipeTemplate, WeatherSnapshot } from '../types/domain'
-import { m2RecipeLibrary, resolveDemoCalendar } from './m2'
+import { m2RecipeLibrary, resolveCalendar } from './m2'
 
 const now = '2026-09-29T08:00:00+08:00'
 
-export const demoCalendar: CalendarContext = resolveDemoCalendar('2026-09-29')
+export const demoCalendar: CalendarContext = resolveCalendar('2026-09-29')
 
 export const demoWeatherByCity: Record<string, WeatherSnapshot> = {
   杭州: {

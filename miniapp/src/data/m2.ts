@@ -1,4 +1,5 @@
 import rawContent from './m2-content.json'
+import cookbook from './cookbook.json'
 import officialContent from './official-content.json'
 import { runtimeConfig } from '../config/runtime'
 import { isContentAvailable } from '../services/content'
@@ -90,13 +91,10 @@ export const m2AcceptanceDateLabels: Record<M2AcceptanceDateScenario, string> = 
   dongzhi: '冬至',
 }
 
-function asDateKey(input?: Date | string): string {
+export function chinaDateKey(input?: Date | string): string {
   if (typeof input === 'string') return input.slice(0, 10)
   const date = input || new Date()
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return new Date(date.getTime() + 8 * 3600000).toISOString().slice(0, 10)
 }
 
 function asUtcDay(dateKey: string): number {
@@ -106,7 +104,7 @@ function asUtcDay(dateKey: string): number {
 
 function getCalendarYear(dateKey: string): CalendarYear | undefined {
   const year = dateKey.slice(0, 4)
-  const annual = content.calendarYears?.[year]
+  const annual = (officialContent.calendarYears as Record<string, CalendarYear>)[year]
   if (annual) return annual
   if (year !== '2026' || !content.calendarSource) return undefined
   return {
@@ -116,6 +114,15 @@ function getCalendarYear(dateKey: string): CalendarYear | undefined {
     lunarMonthStarts: content.lunarMonthStarts2026 || [],
     solarTerms: content.solarTerms2026 || [],
   }
+}
+
+// Seasonal period at calendar-day resolution, using only years in the source calendar.
+export function solarTermPeriod(dateKey: string): string | undefined {
+  const year = getCalendarYear(dateKey)
+  if (!year?.solarTerms.length) return undefined
+  const previous = getCalendarYear(`${Number(dateKey.slice(0, 4)) - 1}-12-31`)
+  return [...(previous?.solarTerms || []), ...year.solarTerms]
+    .reverse().find(term => term.date <= dateKey)?.name
 }
 
 function resolveLunar(dateKey: string, calendar: CalendarYear) {
@@ -143,8 +150,8 @@ export function resolveFestival(lunarMonth?: number, lunarDay?: number, lunarIsL
   return undefined
 }
 
-export function resolveDemoCalendar(input?: Date | string): CalendarContext {
-  const dateKey = asDateKey(input)
+export function resolveCalendar(input?: Date | string): CalendarContext {
+  const dateKey = chinaDateKey(input)
   const [year, month, day] = dateKey.split('-').map(Number)
   const annual = getCalendarYear(dateKey)
   const lunar = annual && resolveLunar(dateKey, annual)
@@ -158,20 +165,24 @@ export function resolveDemoCalendar(input?: Date | string): CalendarContext {
     lunarMonth: lunar?.month,
     lunarDay: lunar?.day,
     lunarIsLeap: lunar?.leap,
-    lunarDate: lunar?.label || '农历日期待官方服务返回',
+    lunarDate: lunar?.label || '',
     solarTerm: solarTerm?.name,
     solarTermTime: solarTerm?.time,
     festival: resolveFestival(lunar?.month, lunar?.day, lunar?.leap),
     source: annual ? `${annual.source.authority}${year}公历农历对照表与二十四节气数据` : '当年离线日历暂不可用',
-    isDemo: true,
-    version: content.schemaVersion,
-    reviewStatus: 'demo',
+    isDemo: false,
+    version: 'hko-calendar-v1',
+    reviewStatus: annual ? 'approved' : 'draft',
     updatedAt: annual?.source.verifiedAt || '',
   }
 }
 
 export const festivalContentBundles = content.bundles
-export const m2RecipeLibrary = content.recipes
+export const m2RecipeLibrary: RecipeTemplate[] = runtimeConfig.dataMode === 'real'
+  ? [...content.recipes, ...(cookbook as RecipeTemplate[]).filter(dish => !content.recipes.some(item => item.id === dish.id))]
+  : content.recipes
+
+export const personalized = Boolean(runtimeConfig.cloudApiBaseUrl) || m2RecipeLibrary.some(recipe => recipe.reviewStatus !== 'published')
 
 export function hasApprovedOfflineCalendarBaseline(dateKey: string): boolean {
   const annual = getCalendarYear(dateKey)

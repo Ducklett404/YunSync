@@ -1,6 +1,5 @@
 <template>
   <view class="page">
-    <view class="demo-badge">M4 · DEMO 审核结构</view>
     <text class="title">手头食材做什么</text>
     <text class="copy">录入 1—15 种现有食材。系统先排除个人安全冲突，再从现有食谱模板中寻找完全匹配或最多缺 2 种非关键材料的结果。</text>
 
@@ -83,7 +82,7 @@
       </template>
     </view>
 
-    <view class="safety-note">只匹配现有结构化食谱；替代关系必须已登记在模板中。当前内容均为 DEMO，未经正式专业签署，不会临时生成新配方。</view>
+
   </view>
 </template>
 
@@ -243,7 +242,6 @@ onShow(() => {
 .secondary-button { margin: 0; padding: 0 16rpx; color: #123d35; background: #edf4ee; border-radius: 14rpx; font-size: 22rpx; }
 .copy-list { width: fit-content; margin: 12rpx 0 0; }
 .page { min-height: 100vh; padding: 36rpx 28rpx 60rpx; box-sizing: border-box; }
-.demo-badge { display: inline-block; padding: 8rpx 14rpx; color: #7b561d; background: #f5e8c8; border-radius: 999rpx; font-size: 22rpx; font-weight: 700; }
 .title, .copy, .section-title, .label, .counter, .group-name, .message-kicker, .message-title, .message-copy, .filter-note, .result-name, .result-line, .detail-link { display: block; }
 .title { margin-top: 28rpx; font-family: serif; font-size: 50rpx; font-weight: 800; }.copy { margin-top: 14rpx; color: #66766f; font-size: 25rpx; line-height: 1.7; }
 .panel { margin-top: 28rpx; padding: 28rpx; background: #fffef9; border-radius: 28rpx; }.section-title { color: #142b26; font-size: 32rpx; font-weight: 800; }

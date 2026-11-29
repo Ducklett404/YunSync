@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
 
 const compiled = await build({
+  define: { 'import.meta.env': JSON.stringify({ VITE_DATA_MODE: 'demo' }) },
   entryPoints: ['scripts/m5-validation-entry.ts'], bundle: true, format: 'esm', platform: 'node', target: 'node18', write: false,
 })
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`

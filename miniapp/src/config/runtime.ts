@@ -4,12 +4,11 @@ function positiveNumber(value: string | undefined, fallback: number): number {
 }
 
 const environment = import.meta.env || {}
-const dataMode = (environment.VITE_DATA_MODE || 'demo') as 'demo' | 'real'
+const dataMode = environment.VITE_DATA_MODE === 'demo' && import.meta.env?.VITE_YUNSYNC_PLATFORM !== 'mp-weixin' ? 'demo' as const : 'real' as const
 const cloudApiTimeoutMs = positiveNumber(environment.VITE_YUNSYNC_API_TIMEOUT_MS, 5000)
 
 export const runtimeConfig = {
   dataMode,
-  showDemoBadge: dataMode !== 'real',
   cloudApiBaseUrl: (environment.VITE_YUNSYNC_API_BASE_URL || '').trim().replace(/\/$/, ''),
   cloudApiTimeoutMs,
   cloudNaturalTimeoutMs: positiveNumber(environment.VITE_YUNSYNC_NATURAL_TIMEOUT_MS, cloudApiTimeoutMs),

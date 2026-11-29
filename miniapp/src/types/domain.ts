@@ -1,4 +1,4 @@
-export type ReviewStatus = 'demo' | 'draft' | 'approved' | 'disabled'
+export type ReviewStatus = 'demo' | 'draft' | 'approved' | 'published' | 'disabled'
 
 export interface TraceableData {
   source: string

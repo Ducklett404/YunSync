@@ -3,7 +3,8 @@ import type { TraceableData } from '../types/domain'
 export interface ContentOptions { allowDemoContent?: boolean }
 
 export function isContentAvailable(content: TraceableData, options: ContentOptions = {}): boolean {
-  return (content.reviewStatus === 'approved' && !content.isDemo)
+  return (!content.isDemo && content.reviewStatus === 'published')
+    || (content.reviewStatus === 'approved' && !content.isDemo)
     || Boolean(options.allowDemoContent && content.reviewStatus === 'demo' && content.isDemo)
 }
 

@@ -1,5 +1,5 @@
 import safetyRules from '../src/data/m3-safety-rules.json'
-import { m2AcceptanceDates, m2RecipeLibrary, recipeConflictsWith, resolveDemoCalendar } from '../src/data/m2'
+import { m2AcceptanceDates, m2RecipeLibrary, recipeConflictsWith, resolveCalendar } from '../src/data/m2'
 import { rankM3Recommendations as rankRecommendations } from '../src/services/recommendation'
 import { screenSafety } from '../src/services/safety'
 import type { DailyCheckIn, FeelingOption, ServiceScope, WeatherSnapshot, WellnessProfile } from '../src/types/domain'
@@ -68,31 +68,31 @@ for (const [name, overrides] of [
 
 const allergenTerms = [...new Set(m2RecipeLibrary.flatMap((recipe) => recipe.allergens))]
 for (const allergen of allergenTerms) {
-  const selection = rankM3Recommendations(resolveDemoCalendar(m2AcceptanceDates.laba), weather, profile({ allergens: [allergen] }), checkIn())
+  const selection = rankM3Recommendations(resolveCalendar(m2AcceptanceDates.laba), weather, profile({ allergens: [allergen] }), checkIn())
   const passed = selection.recipes.every((recipe) => !recipeConflictsWith(recipe, [allergen]))
   safetyConflict(`过敏硬过滤：${allergen}`, passed, `返回 ${selection.recipes.length} 条，过滤 ${selection.filteredCount} 条`)
 }
 
-const labaGarlic = rankM3Recommendations(resolveDemoCalendar(m2AcceptanceDates.laba), weather, profile({ allergens: ['蒜'] }), checkIn())
+const labaGarlic = rankM3Recommendations(resolveCalendar(m2AcceptanceDates.laba), weather, profile({ allergens: ['蒜'] }), checkIn())
 check('V3-02 腊八蒜排除', !labaGarlic.recipes.some((recipe) => recipe.id === 'm2-laba-garlic'), labaGarlic.recipes.map((recipe) => recipe.id).join(','))
 
-const mildCold = rankM3Recommendations(resolveDemoCalendar('2026-01-26'), weather, profile(), checkIn('', ['有点着凉']))
+const mildCold = rankM3Recommendations(resolveCalendar('2026-01-26'), weather, profile(), checkIn('', ['有点着凉']))
 const mildColdText = mildCold.reasons.join('；')
 check('V3-03 轻微着凉安全文案', mildCold.recipes.length > 0 && !/治疗|治愈|诊断|处方|调药/.test(mildColdText), mildColdText)
 
 const dates = Object.values(m2AcceptanceDates).filter(Boolean) as string[]
 let maxRecommendations = 0
 for (const date of dates) {
-  const selection = rankM3Recommendations(resolveDemoCalendar(date), weather, profile(), checkIn())
+  const selection = rankM3Recommendations(resolveCalendar(date), weather, profile(), checkIn())
   maxRecommendations = Math.max(maxRecommendations, selection.recipes.length)
 }
 check('推荐数量上限', maxRecommendations <= 3, `最大返回 ${maxRecommendations} 条`)
 
-const base = rankM3Recommendations(resolveDemoCalendar('2026-09-29'), weather, profile(), checkIn())
-const repeated = rankM3Recommendations(resolveDemoCalendar('2026-09-29'), weather, profile(), checkIn(), [base.recipes[0]?.id].filter(Boolean) as string[])
+const base = rankM3Recommendations(resolveCalendar('2026-09-29'), weather, profile(), checkIn())
+const repeated = rankM3Recommendations(resolveCalendar('2026-09-29'), weather, profile(), checkIn(), [base.recipes[0]?.id].filter(Boolean) as string[])
 check('近期主推荐去重复', Boolean(base.recipes[0] && repeated.recipes[0] && base.recipes[0].id !== repeated.recipes[0].id), `${base.recipes[0]?.id} -> ${repeated.recipes[0]?.id}`)
 
-const offline = rankM3Recommendations(resolveDemoCalendar('2026-09-29'), { ...weather, available: false, text: '天气暂不可用', temperature: undefined }, profile(), checkIn())
+const offline = rankM3Recommendations(resolveCalendar('2026-09-29'), { ...weather, available: false, text: '天气暂不可用', temperature: undefined }, profile(), checkIn())
 check('天气不可用降级', offline.recipes.length > 0 && offline.fallbackUsed, `返回 ${offline.recipes.length} 条/fallback=${offline.fallbackUsed}`)
 
 const conflictRate = conflictTotal ? (conflictPassed / conflictTotal) * 100 : 0

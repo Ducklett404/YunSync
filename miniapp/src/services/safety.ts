@@ -64,7 +64,7 @@ export function screenSafety(profile: WellnessProfile, checkIn: DailyCheckIn): S
       level: 'medical-review',
       matchedTriggers: unsupportedRestrictions,
       title: rules.messages.medicalReviewTitle,
-      message: '检测到需要营养成分或质地数据才能安全执行的医生饮食限制。当前演示食谱不具备这些审核数据，已停止个体化推荐。',
+      message: '检测到需要营养成分或质地数据才能安全执行的医生饮食限制。当前食谱缺少相应的营养或质地数据，已停止个体化推荐。',
     }
   }
 

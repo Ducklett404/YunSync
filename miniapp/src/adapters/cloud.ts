@@ -93,6 +93,9 @@ function cityRegion(city: string): string {
 
 function assertTraceableRecipe(recipe: RecipeTemplate | null): void {
   if (!recipe) return
+  if (runtimeConfig.dataMode === 'real' && (recipe.isDemo !== false || recipe.reviewStatus !== 'approved')) {
+    throw new Error('这道在线食谱暂未开放')
+  }
   if (!recipe.id || !recipe.source || !recipe.version || !recipe.reviewStatus) {
     throw new Error('云 API 返回了不可追溯的食谱')
   }
@@ -111,6 +114,7 @@ export async function requestCloudRecipe(recipeId: string, version?: string): Pr
     || !Array.isArray(recipe.substitutions) || !Array.isArray(recipe.allergens) || !Array.isArray(recipe.exclusions)) {
     throw new CloudHttpError(422)
   }
+  assertTraceableRecipe(recipe)
   if (version && recipe.version !== version) throw new CloudHttpError(409)
   return recipe
 }
@@ -132,6 +136,9 @@ export async function requestCloudToday(
     constitutionTags: profile.constitutionReference?.recommendationTags || [],
     recentRecipeIds,
   })
+  if (runtimeConfig.dataMode === 'real' && (response.weather?.isDemo || response.seasonalContent?.isDemo)) {
+    throw new Error('在线内容暂不可用')
+  }
   assertTraceableRecipe(response.main)
   response.alternatives.forEach(assertTraceableRecipe)
   return {
@@ -160,6 +167,10 @@ export async function requestCloudNatural(
     hasMedicalConditions: profile.medicalConditions.length > 0,
     hasMedications: profile.medications.length > 0,
   }, runtimeConfig.cloudNaturalTimeoutMs)
+  if (response.safety?.blocked) return response
+  if (runtimeConfig.dataMode === 'real' && (response.weather?.isDemo || response.seasonalContent?.isDemo)) {
+    throw new Error('在线内容暂不可用')
+  }
   assertTraceableRecipe(response.main)
   response.alternatives.forEach(assertTraceableRecipe)
   return { ...response, reasons: (response.reasons || []).map(reason => reasonLabels[reason] || reason) }

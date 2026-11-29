@@ -112,7 +112,7 @@ type SavedRecipeOptions = ContentOptions & { allowCloudLookup?: boolean }
 
 export function resolveSavedRecipe(record: RecipeRecord, options: SavedRecipeOptions = {}): SavedRecipeView {
   const recipe = getRecipeById(record.recipeId)
-  if (record.fromCloud === true && options.allowCloudLookup) {
+  if (record.fromCloud === true && options.allowCloudLookup && recipe?.reviewStatus !== 'published') {
     return { ...record, available: true, statusLabel: '打开时查询在线食谱', versionChanged: false }
   }
   const available = Boolean(recipe && isContentAvailable(recipe, options))
@@ -127,7 +127,9 @@ export function resolveSavedRecipe(record: RecipeRecord, options: SavedRecipeOpt
 }
 
 export function loadSavedRecipes(kind: 'favorites' | 'recent', options: SavedRecipeOptions = {}): SavedRecipeView[] {
-  return loadState()[kind].map((record) => resolveSavedRecipe(record, options))
+  return loadState()[kind]
+    .filter(record => options.allowDemoContent || getRecipeById(record.recipeId) || !/demo|演示/i.test(record.version + record.name))
+    .map(record => resolveSavedRecipe(record, options))
 }
 
 export function loadRecipeFeedback(recipeId: string): RecipeFeedback | undefined {

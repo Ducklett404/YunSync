@@ -17,17 +17,18 @@ test('离线日历在跨年后仍展示正确农历、节庆和节气', async ({
     await page.clock.setFixedTime(new Date(`${date}T12:00:00Z`))
     await page.goto(today)
     await page.reload()
-    await expect(page.locator('.date')).toContainText(lunar)
+    await expect(page.locator('.calendar-context')).toContainText(lunar)
     if (event) {
       await expect(page.locator('.calendar-context')).toContainText(event)
       if (time) await expect(page.locator('.calendar-context')).toContainText(time)
     } else {
-      await expect(page.locator('.calendar-context')).toHaveCount(0)
+      await expect(page.locator('.calendar-context')).toContainText('时节')
     }
   }
 })
 
 test('一句话输入在离线规则下阻断高风险并排除过敏食谱', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-26T04:00:00Z') })
   await page.goto(today)
   await page.locator('.natural-input textarea').fill('我高烧39度，给我治病的粥')
   await page.locator('.natural-button').click()
@@ -35,7 +36,6 @@ test('一句话输入在离线规则下阻断高风险并排除过敏食谱', as
   await expect(page.locator('.recipe-name')).toHaveCount(0)
 
   await page.locator('.natural-clear').click()
-  await page.locator('.scenario-button').filter({ hasText: /^腊八$/ }).click()
   await page.locator('.natural-input textarea').fill('我对蒜过敏，今天想喝粥')
   await page.locator('.natural-button').click()
   await expect(page.locator('.recipe-name')).toBeVisible()
@@ -90,15 +90,16 @@ test('取消收藏与无效链接', async ({ page }) => {
   await expect(page.getByText('这条食谱暂不可用')).toBeVisible()
 })
 
-test('首页慢请求不能覆盖之后的天气降级结果', async ({ page }) => {
+test('快速再次提交后只展示最新查询结果', async ({ page }) => {
   await page.goto(today)
   await expect(page.locator('.recipe-name')).toBeVisible()
-  await page.locator('.scenario-button').filter({ hasText: /^加载中$/ }).click()
-  await page.locator('.scenario-button').filter({ hasText: /^无天气$/ }).click()
-  await expect(page.locator('.weather')).toContainText('实时天气暂不可用')
-  await page.waitForTimeout(2300)
-  await expect(page.locator('.weather')).toContainText('实时天气暂不可用')
-  await expect(page.locator('.recipe-name')).toBeVisible()
+  await page.locator('.natural-input textarea').fill('家里有番茄和豆腐')
+  await page.locator('.natural-button').click()
+  await page.locator('.natural-input textarea').fill('我高烧39度')
+  await page.locator('.natural-button').click()
+  await expect(page.locator('.safety-block')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.locator('.recipe-name')).toHaveCount(0)
 })
 
 test('食材条件改变后清除旧结果', async ({ page }) => {
@@ -257,4 +258,28 @@ test('本机健康数据可导出并在撤回后完整删除', async ({ page, co
   await page.locator('.uni-tabbar__label').filter({ hasText: /^食材$/ }).click()
   await expect(page.locator('.selected-chip')).toHaveCount(0)
   await expect(page.getByText('清空常备食材', { exact: true })).toHaveCount(0)
+})
+
+test('今日卡片沿用已筛查的推荐，并打开对应版本跟做', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-29T04:00:00Z'))
+  await page.goto(today + '?view=card')
+  await expect(page.locator('.daily-season')).toHaveText('小雪时节')
+  const name = await page.locator('.daily-name').innerText()
+  await page.locator('.daily-card').click()
+  await expect(page).toHaveURL(/pages\/recipe\/detail\?id=[^&]+&version=[^&]+/)
+  await expect(page.locator('.title')).toHaveText(name)
+  await expect(page.locator('.amount').first()).toBeVisible()
+  await page.getByText('开始跟做', { exact: true }).click()
+  await expect(page.locator('.cooking-progress')).toContainText('第 1 步')
+  await page.locator('.cooking-primary').click()
+  await expect(page.locator('.cooking-progress')).toContainText('第 2 步')
+
+  await page.goBack()
+  await page.getByText('返回今日页', { exact: true }).click()
+  await page.locator('.natural-input textarea').fill('我高烧39度')
+  await page.locator('.natural-button').click()
+  await expect(page.locator('.safety-block')).toBeVisible()
+  await page.locator('.card-switch').click()
+  await expect(page.locator('.safety-block')).toBeVisible()
+  await expect(page.locator('.daily-card')).toHaveCount(0)
 })

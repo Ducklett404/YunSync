@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
 
 const compiled = await build({
+  define: { 'import.meta.env': JSON.stringify({ VITE_DATA_MODE: 'demo' }) },
   entryPoints: ['scripts/m3-validation-entry.ts'],
   bundle: true,
   format: 'esm',

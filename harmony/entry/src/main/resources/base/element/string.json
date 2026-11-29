@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "widget_title",
+      "value": "今日食谱"
+    },
+    {
+      "name": "widget_desc",
+      "value": "查看当季食谱，点开查看用量与做法。"
+    }
+  ]
+}

@@ -1,45 +1,29 @@
 <template>
   <view class="page">
-    <view v-if="runtimeConfig.showDemoBadge" class="demo-badge">DEMO · 演示数据</view>
-
-    <view v-if="runtimeConfig.showDemoBadge" class="acceptance-panel">
-      <text class="acceptance-title">M1 验收场景</text>
-      <scroll-view scroll-x class="acceptance-scroll">
-        <view class="scenario-row">
-          <button v-for="item in acceptanceScenarios" :key="item" class="scenario-button" :class="{ active: scenario === item }" size="mini" @tap="selectScenario(item)">{{ acceptanceScenarioLabels[item] }}</button>
-        </view>
-      </scroll-view>
-      <text class="acceptance-title date-title">M2 官方日期样例</text>
-      <scroll-view scroll-x class="acceptance-scroll">
-        <view class="scenario-row">
-          <button v-for="item in acceptanceDateScenarios" :key="item" class="scenario-button" :class="{ active: dateScenario === item }" size="mini" @tap="selectDateScenario(item)">{{ m2AcceptanceDateLabels[item] }}</button>
-        </view>
-      </scroll-view>
-    </view>
-
-    <view class="top-row">
+    <view v-if="!cardOnly" class="top-row">
       <view>
-        <text class="date">{{ model?.calendar.lunarDate || '今日' }} · {{ model?.calendar.weekday }}</text>
-        <text v-if="model?.calendar.festival || model?.calendar.solarTerm" class="calendar-context">
-          {{ model?.calendar.festival || model?.calendar.solarTerm }}<template v-if="model?.calendar.solarTermTime"> · {{ model.calendar.solarTermTime }}</template>
-        </text>
-        <text class="weather">{{ weatherLine }}</text>
+        <text class="date">{{ calendar.gregorianDate }} · {{ calendar.weekday }}</text>
+        <text class="calendar-context">{{ [calendar.lunarDate ? '农历' + calendar.lunarDate : '', seasonLabel].filter(Boolean).join(' · ') }}</text>
+        <text v-if="weatherLine" class="weather">{{ weatherLine }}</text>
       </view>
       <button class="city" size="mini" @tap="chooseCity">{{ profile.city }}⌄</button>
     </view>
-
-    <view class="natural-card">
+    <view class="card-entry">
+      <button class="card-switch" size="mini" @tap="cardOnly = !cardOnly">{{ cardOnly ? '返回今日页' : '今日食谱卡片' }}</button>
+    </view>
+    <template v-if="!cardOnly">
+    <form class="natural-card" @submit="submitNatural">
       <text class="natural-title">一句话告诉云循</text>
-      <text class="natural-hint">说说今天的感觉或手边食材，例如“有点着凉，想喝粥”。请勿填写姓名和联系方式。</text>
-      <textarea v-model="naturalInput" class="natural-input" maxlength="200" placeholder="今天有点着凉，家里有小米和红枣" />
+      <text class="natural-hint">输入手边的食材，看看可以做哪道菜。</text>
+      <textarea v-model="naturalInput" name="ingredients" class="natural-input" maxlength="200" placeholder="家里有莲藕和雪梨，可以做什么？" />
       <view class="natural-actions">
-        <button class="natural-button" :disabled="!naturalInput.trim()" @tap="submitNatural">看看适合做什么</button>
-        <button v-if="submittedNaturalText" class="natural-clear" @tap="clearNatural">清除</button>
+        <button class="natural-button" :disabled="!naturalInput.trim()" form-type="submit">看看适合做什么</button>
+        <button v-if="submittedNaturalText" class="natural-clear" @click="clearNatural">清除</button>
       </view>
       <text v-if="submittedNaturalText" class="natural-hint">本次描述仅用于当前推荐，不保存在本机或推荐审计中。</text>
-    </view>
+    </form>
 
-    <view class="checkin">
+    <view v-if="personalized" class="checkin">
       <text class="section-label">今天感觉怎么样？（可多选）</text>
       <scroll-view scroll-x class="chips">
         <view class="chip-row">
@@ -49,6 +33,8 @@
       <textarea v-model="checkIn.note" class="note-input" maxlength="100" placeholder="可补充轻微不适；高热、胸痛、呼吸困难等会停止推荐" @blur="saveCheckInAndReload" />
       <text class="checkin-hint">体感只用于当天排序；不会据此诊断疾病。</text>
     </view>
+
+    </template>
 
     <view v-if="loading" class="state-card">
       <view class="skeleton wide" /><view class="skeleton medium" /><view class="skeleton card" />
@@ -64,18 +50,25 @@
 
     <view v-else-if="error" class="state-card error-state">
       <text class="state-title">今日内容暂时没有加载出来</text>
-      <text class="state-copy">你仍可浏览通用季节食谱，稍后再刷新天气。</text>
+      <text class="state-copy">请下拉刷新，或到“食材”按材料查找。</text>
       <button class="secondary-button" @tap="loadToday">重新加载</button>
     </view>
 
     <view v-else-if="!model" class="state-card">
-      <text class="state-title">没有符合当前硬性限制的推荐</text>
-      <text class="state-copy">{{ emptyMessage || '系统没有用不确定的替代项填充结果。请核对档案中的过敏和医生饮食限制，或仅浏览食材信息。' }}</text>
+      <text class="state-title">暂时没有匹配的食谱</text>
+      <text class="state-copy">{{ emptyMessage || '可以核对“我的”中填写的食材忌口，或到“食材”重新选择材料。' }}</text>
     </view>
 
+    <button v-else-if="cardOnly" class="daily-card" @tap="showRecipeDetail(model.main)">
+      <text class="daily-date">{{ model.calendar.dateKey }}　{{ model.calendar.weekday }}　{{ model.calendar.lunarDate }}</text>
+      <text class="daily-season">{{ seasonLabel || '今日食谱' }}</text>
+      <text class="daily-name">{{ model.main.name }}</text>
+      <text class="daily-meta">{{ model.main.servings }} 人份 · 约 {{ model.main.minutes }} 分钟</text>
+      <text class="daily-open">查看食材与做法　›</text>
+    </button>
     <template v-else>
       <view v-if="model.contentBundle" class="context-card">
-        <text class="context-kicker">{{ model.contentBundle.kind === 'festival' ? '节庆内容包' : '节气内容包' }}{{ model.contentBundle.isDemo ? ' · DEMO' : '' }}</text>
+        <text class="context-kicker">{{ model.contentBundle.kind === 'festival' ? '节日食俗' : '节气食俗' }}</text>
         <text class="context-name">{{ model.contentBundle.name }}</text>
         <text class="context-copy">{{ model.contentBundle.cultureNote }}</text>
       </view>
@@ -83,17 +76,17 @@
       <view class="recommend-card">
         <view class="card-accent" />
         <view class="card-body">
-          <text class="eyebrow">今日主推荐</text>
+          <text class="eyebrow">{{ model.main.reviewStatus === 'published' ? '今日家常菜' : '今日主推荐' }}</text>
           <text class="recipe-name">{{ model.main.name }}</text>
           <view class="tags"><text v-for="tag in model.main.tags" :key="tag" class="tag">{{ tag }}</text></view>
           <button class="primary-button" @tap="showRecipeDetail(model.main)">看食材和做法</button>
-          <text class="reason"><text class="reason-strong">为什么推荐？</text>{{ shortReasons }}</text>
+          <text class="reason"><text class="reason-strong">{{ model.main.reviewStatus === 'published' ? '' : '为什么推荐？' }}</text>{{ shortReasons }}</text>
           <text v-if="model.aiExplanation" class="ai-explanation">{{ model.aiStatus === 'assisted' ? 'AI 辅助说明' : '规则说明' }}：{{ model.aiExplanation }}</text>
         </view>
       </view>
 
       <view v-if="model.alternatives.length" class="alternatives">
-        <text class="section-title">两个备选</text>
+        <text class="section-title">其他食谱</text>
         <view class="alternative-grid">
           <view v-for="item in model.alternatives" :key="item.id" class="alternative-card" @tap="showRecipeDetail(item)">
             <text class="alternative-name">{{ item.name }}</text>
@@ -102,7 +95,7 @@
         </view>
       </view>
 
-      <view class="reason-card" @tap="showReasons = !showReasons">
+      <view v-if="model.main.reviewStatus !== 'published'" class="reason-card" @tap="showReasons = !showReasons">
         <text class="reason-card-title">完整排序依据 {{ showReasons ? '收起' : '展开' }}</text>
         <template v-if="showReasons">
         <text v-for="item in model.recommendationReasons" :key="item" class="reason-item">· {{ item }}</text>
@@ -117,32 +110,27 @@
         <text v-if="model.usedFactors.ingredients.length" class="reason-item">现有食材：{{ model.usedFactors.ingredients.join('、') }}</text>
         <text class="reason-item">食谱来源：{{ model.main.source }} · {{ model.main.version }}</text>
       </view>
-      <view v-if="model.fallbackUsed" class="fallback-note">部分外部服务暂不可用，已按当前可用条件和审核食谱执行规则推荐。</view>
-      <view class="safety-note">已先执行服务范围、高风险描述、药物/确诊情况和过敏禁忌筛查。结果只用于日常饮食参考，不替代诊断。</view>
+      <view v-if="model.fallbackUsed && model.main.reviewStatus !== 'published'" class="fallback-note">部分外部服务暂不可用，已按当前可用条件和审核食谱执行规则推荐。</view>
+
     </template>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
-import { runtimeConfig } from '../../config/runtime'
-import { m2AcceptanceDateLabels, m2AcceptanceDates } from '../../data/m2'
-import { acceptanceScenarioLabels, loadAcceptanceScenario, loadM2AcceptanceDateScenario, saveAcceptanceScenario, saveM2AcceptanceDateScenario } from '../../services/acceptance'
-import { createDefaultCheckIn, loadDailyCheckIn, saveDailyCheckIn } from '../../services/checkin'
+import { onHide, onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
+import { chinaDateKey, personalized, resolveCalendar, solarTermPeriod } from '../../data/m2'
+import { loadDailyCheckIn, saveDailyCheckIn } from '../../services/checkin'
 import { loadRecentMainRecipeIds, saveMainRecommendation } from '../../services/history'
-import { loadProfile } from '../../services/profile'
+import { loadProfile, saveProfile } from '../../services/profile'
 import { getTodayExperience } from '../../services/today'
-import type { DailyCheckIn, FeelingOption, M1AcceptanceScenario, M2AcceptanceDateScenario, RecipeTemplate, SafetyDecision, TodayViewModel } from '../../types/domain'
+import type { DailyCheckIn, FeelingOption, RecipeTemplate, SafetyDecision, TodayViewModel } from '../../types/domain'
 
 const cities = ['杭州', '北京', '广州', '成都', '哈尔滨']
 const feelings: FeelingOption[] = ['正常', '有点着凉', '胃口较差', '睡眠不足', '口干', '排便不规律', '其他轻微不适']
-const acceptanceScenarios: M1AcceptanceScenario[] = ['normal', 'slow', 'weather-offline', 'error', 'empty']
-const acceptanceDateScenarios: M2AcceptanceDateScenario[] = ['today', 'laba', 'spring-festival', 'duanwu', 'mid-autumn', 'lichun', 'qingming', 'bailu', 'dongzhi']
 const profile = ref(loadProfile())
-const scenario = ref<M1AcceptanceScenario>(loadAcceptanceScenario())
-const dateScenario = ref<M2AcceptanceDateScenario>(loadM2AcceptanceDateScenario())
-const checkIn = ref<DailyCheckIn>(createDefaultCheckIn(currentDateKey()))
+const selectedDateKey = ref(chinaDateKey())
+const checkIn = ref<DailyCheckIn>(loadDailyCheckIn(selectedDateKey.value))
 const loading = ref(true)
 const error = ref(false)
 const emptyMessage = ref('')
@@ -153,24 +141,47 @@ const naturalInput = ref('')
 const submittedNaturalText = ref('')
 let loadVersion = 0
 
-const selectedDateKey = computed(() => m2AcceptanceDates[dateScenario.value] || currentDateKey())
+const calendar = computed(() => model.value?.calendar || resolveCalendar(selectedDateKey.value))
+const seasonLabel = computed(() => {
+  const day = calendar.value
+  const period = solarTermPeriod(day.dateKey)
+  const term = day.solarTerm
+    ? [day.solarTerm, day.solarTermTime ? day.solarTermTime + ' 交节' : ''].filter(Boolean).join(' ')
+    : period ? period + '时节' : ''
+  return [day.festival, term].filter(Boolean).join(' · ')
+})
 const weatherLine = computed(() => {
   const weather = model.value?.weather
-  if (!weather) return '正在读取今日上下文'
-  if (!weather.available) return weather.text
+  if (!weather?.available) return ''
   return `${weather.temperature}℃ ${weather.text}`
 })
+const cardOnly = ref(false)
 const shortReasons = computed(() => model.value?.recommendationReasons.slice(0, 4).join(' · ') || '')
+let rolloverTimer: ReturnType<typeof setTimeout> | undefined
 
-function currentDateKey(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
+function syncDate() {
+  const next = chinaDateKey()
+  if (next === selectedDateKey.value) return false
+  selectedDateKey.value = next
+  checkIn.value = loadDailyCheckIn(next)
+  naturalInput.value = ''
+  submittedNaturalText.value = ''
+  return true
 }
 
-function loadCheckInForSelectedDate() {
-  checkIn.value = loadDailyCheckIn(selectedDateKey.value)
+function stopDayTimer() {
+  clearTimeout(rolloverTimer)
+}
+
+function scheduleDayChange() {
+  stopDayTimer()
+  const now = Date.now()
+  const dayMs = 86400000
+  const delay = dayMs - ((now + 8 * 3600000) % dayMs)
+  rolloverTimer = setTimeout(() => {
+    if (syncDate()) loadToday()
+    scheduleDayChange()
+  }, delay)
 }
 
 async function loadToday() {
@@ -185,8 +196,7 @@ async function loadToday() {
     const result = await getTodayExperience({
       profile: profile.value,
       checkIn: checkIn.value,
-      scenario: scenario.value,
-      date: m2AcceptanceDates[dateScenario.value],
+      date: selectedDateKey.value,
       recentMainRecipeIds: loadRecentMainRecipeIds(selectedDateKey.value),
       naturalText: submittedNaturalText.value,
     })
@@ -208,8 +218,9 @@ async function loadToday() {
   }
 }
 
-function submitNatural() {
-  submittedNaturalText.value = naturalInput.value.trim()
+function submitNatural(event: Event) {
+  const submitted = event as CustomEvent<{ value: { ingredients: string } }>
+  submittedNaturalText.value = (submitted.detail?.value?.ingredients ?? naturalInput.value).trim()
   if (submittedNaturalText.value) loadToday()
 }
 
@@ -236,21 +247,13 @@ function saveCheckInAndReload() {
   loadToday()
 }
 
-function selectScenario(next: M1AcceptanceScenario) {
-  scenario.value = next
-  saveAcceptanceScenario(next)
-  loadToday()
-}
-
-function selectDateScenario(next: M2AcceptanceDateScenario) {
-  dateScenario.value = next
-  saveM2AcceptanceDateScenario(next)
-  loadCheckInForSelectedDate()
-  loadToday()
-}
-
 function chooseCity() {
-  uni.showActionSheet({ itemList: cities, success: ({ tapIndex }) => { profile.value.city = cities[tapIndex]; loadToday() } })
+  uni.showActionSheet({ itemList: cities, success: ({ tapIndex }) => {
+    profile.value.city = cities[tapIndex]
+    try { saveProfile(profile.value) }
+    catch { uni.showToast({ title: '已切换城市，本机设置未保存', icon: 'none' }) }
+    loadToday()
+  } })
 }
 
 function openProfile() { uni.switchTab({ url: '/pages/profile/index' }) }
@@ -258,23 +261,33 @@ function showRecipeDetail(recipe: RecipeTemplate) {
   uni.navigateTo({ url: `/pages/recipe/detail?id=${encodeURIComponent(recipe.id)}&version=${encodeURIComponent(recipe.version)}` })
 }
 
-onLoad(() => { loadCheckInForSelectedDate(); loadToday() })
+onLoad((options) => {
+  cardOnly.value = options?.view === 'card'
+  syncDate()
+  loadToday()
+})
 onShow(() => {
   const next = loadProfile()
   const changed = JSON.stringify(next) !== JSON.stringify(profile.value)
   profile.value = next
-  if (changed) loadToday()
+  if (syncDate() || changed) loadToday()
+  scheduleDayChange()
 })
-onPullDownRefresh(loadToday)
+onHide(stopDayTimer)
+onUnload(stopDayTimer)
+onPullDownRefresh(() => { syncDate(); loadToday() })
 </script>
 
 <style scoped>
+.card-entry { display: flex; justify-content: flex-start; margin-bottom: 22rpx; }
+.card-switch { margin: 0; color: #123d35; background: #e7eee9; border-radius: 999rpx; }
+.daily-card { display: flex; flex-direction: column; align-items: flex-start; width: 100%; box-sizing: border-box; margin: 0; padding: 36rpx; border-radius: 36rpx; text-align: left; line-height: 1.45; background: #123d35; color: #fffef9; }
+.daily-date, .daily-meta { font-size: 25rpx; color: #e0e9df; }
+.daily-season { margin-top: 25rpx; color: #f3d594; font-size: 29rpx; }
+.daily-name { margin: 6rpx 0 14rpx; font-size: 48rpx; font-family: serif; font-weight: 700; }
+.daily-open { margin-top: 30rpx; padding-top: 20rpx; width: 100%; border-top: 1rpx solid #608379; font-size: 26rpx; }
+
 .page { min-height: 100vh; padding: 28rpx 28rpx 56rpx; box-sizing: border-box; }
-.demo-badge { display: inline-block; padding: 8rpx 14rpx; margin-bottom: 22rpx; border-radius: 999rpx; color: #7b561d; background: #f5e8c8; font-size: 22rpx; font-weight: 700; }
-.acceptance-panel { margin-bottom: 24rpx; padding: 20rpx; background: #edf3ef; border: 1rpx dashed #9aaba3; border-radius: 22rpx; }
-.acceptance-title { display: block; margin-bottom: 12rpx; color: #52625b; font-size: 22rpx; font-weight: 700; }.date-title { margin-top: 18rpx; }
-.acceptance-scroll { width: 100%; white-space: nowrap; }.scenario-row { display: inline-flex; gap: 10rpx; }
-.scenario-button { margin: 0; padding: 0 20rpx; color: #42534c; background: #fffef9; border-radius: 999rpx; font-size: 22rpx; }.scenario-button.active { color: #fff; background: #123d35; }
 .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28rpx; }.date, .weather { display: block; }.date { font-size: 34rpx; font-weight: 800; }
 .calendar-context { display: block; margin-top: 6rpx; color: #8f5f18; font-size: 24rpx; font-weight: 700; }.weather { margin-top: 8rpx; color: #66766f; font-size: 25rpx; }
 .city { margin: 0; padding: 0 24rpx; color: #123d35; background: #e7eee9; border-radius: 999rpx; font-size: 26rpx; }

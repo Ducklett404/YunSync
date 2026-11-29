@@ -1,0 +1,75 @@
+[
+  {
+    "id": "m2-bailu-pear-lotus-soup",
+    "name": "莲藕雪梨汤",
+    "category": "汤",
+    "minutes": 40,
+    "tags": [
+      "家常汤",
+      "三样食材"
+    ],
+    "reason": "莲藕切小块，和雪梨一起慢煮。汤里只加清水，甜味来自雪梨。",
+    "servings": 3,
+    "ingredients": [
+      {
+        "name": "莲藕",
+        "amount": "250克",
+        "preparation": "去皮切块",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "雪梨",
+        "amount": "220克",
+        "preparation": "去核切块",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "清水",
+        "amount": "1000毫升",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "汤锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "莲藕和雪梨处理后放入锅中。"
+      },
+      {
+        "order": 2,
+        "action": "加入清水并煮开。"
+      },
+      {
+        "order": 3,
+        "action": "转小火煮至莲藕熟透。"
+      },
+      {
+        "order": 4,
+        "action": "稍放凉后食用。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [],
+    "exclusions": [
+      "需限制液体或糖摄入者遵医嘱"
+    ],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "汤"
+    ],
+    "sourceNote": "选自云循食谱库，供家庭烹饪参考。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
+  }
+]

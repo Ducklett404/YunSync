@@ -13,7 +13,7 @@ fi
 
 : "${VITE_YUNSYNC_API_BASE_URL:?Set the public HTTPS API URL in CodeArts Build variables}"
 [[ "$VITE_YUNSYNC_API_BASE_URL" == https://* ]] || { echo 'API URL must use HTTPS' >&2; exit 1; }
-export VITE_DATA_MODE=demo
+export VITE_DATA_MODE=real
 
 npm --prefix miniapp ci
 npm --prefix miniapp run type-check

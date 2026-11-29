@@ -1,4 +1,4 @@
-import { festivalContentBundles, m2RecipeLibrary, resolveDemoCalendar } from '../src/data/m2'
+import { festivalContentBundles, m2RecipeLibrary, resolveCalendar } from '../src/data/m2'
 import { isContentAvailable } from '../src/services/content'
 import {
   clearEngagement, engagementLimits, isFavorite, loadRecipeFeedback, loadSavedRecipes,
@@ -35,7 +35,7 @@ export function runM5Validation() {
   }
   const checkIn: DailyCheckIn = { dateKey: '2026-01-26', feelings: ['正常'], note: '', updatedAt: profile.updatedAt }
   const weather: WeatherSnapshot = { city: '杭州', text: '天气不可用', available: false, source: 'fixture', isDemo: true, version: 'test', reviewStatus: 'demo', updatedAt: profile.updatedAt }
-  const rank = (allowDemoContent = true) => rankM3Recommendations(resolveDemoCalendar('2026-01-26'), weather, profile, checkIn, [], { allowDemoContent })
+  const rank = (allowDemoContent = true) => rankM3Recommendations(resolveCalendar('2026-01-26'), weather, profile, checkIn, [], { allowDemoContent })
 
   try {
     check('空记录可读取', loadSavedRecipes('favorites', demo).length === 0)
