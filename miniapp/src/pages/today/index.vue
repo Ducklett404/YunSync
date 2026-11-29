@@ -73,27 +73,23 @@
         <text class="context-copy">{{ model.contentBundle.cultureNote }}</text>
       </view>
 
-      <view class="recommend-card">
-        <view class="card-accent" />
-        <view class="card-body">
-          <text class="eyebrow">{{ model.main.reviewStatus === 'published' ? '今日家常菜' : '今日主推荐' }}</text>
-          <text class="recipe-name">{{ model.main.name }}</text>
-          <view class="tags"><text v-for="tag in model.main.tags" :key="tag" class="tag">{{ tag }}</text></view>
-          <button class="primary-button" @tap="showRecipeDetail(model.main)">看食材和做法</button>
-          <text class="reason"><text class="reason-strong">{{ model.main.reviewStatus === 'published' ? '' : '为什么推荐？' }}</text>{{ shortReasons }}</text>
-          <text v-if="model.aiExplanation" class="ai-explanation">{{ model.aiStatus === 'assisted' ? 'AI 辅助说明' : '规则说明' }}：{{ model.aiExplanation }}</text>
-        </view>
-      </view>
-
-      <view v-if="model.alternatives.length" class="alternatives">
-        <text class="section-title">其他食谱</text>
-        <view class="alternative-grid">
-          <view v-for="item in model.alternatives" :key="item.id" class="alternative-card" @tap="showRecipeDetail(item)">
-            <text class="alternative-name">{{ item.name }}</text>
-            <text class="alternative-meta">{{ item.tags.join(' · ') }}</text>
+      <template v-for="(recipe, index) in [model.main, ...model.alternatives]" :key="recipe.id">
+        <text v-if="index === 1" class="section-title">{{ submittedNaturalText ? '其他匹配食谱' : '更多推荐' }}</text>
+        <view class="recommend-card" :class="{ 'alternative-card': index > 0 }">
+          <view class="card-accent" />
+          <view class="card-body">
+            <text class="eyebrow">{{ index === 0 ? mainCardLabel : '备选食谱' }}</text>
+            <text class="card-recipe-name" :class="index === 0 ? 'recipe-name' : 'alternative-name'">{{ recipe.name }}</text>
+            <view class="tags"><text v-for="tag in recipe.tags" :key="tag" class="tag">{{ tag }}</text></view>
+            <button class="primary-button" @tap="showRecipeDetail(recipe)">看食材和做法</button>
+            <text class="reason">
+              <text v-if="index === 0 && recipe.reviewStatus !== 'published'" class="reason-strong">为什么推荐？</text>
+              {{ index === 0 ? shortReasons : recipe.reason }}
+            </text>
+            <text v-if="index === 0 && model.aiExplanation" class="ai-explanation">{{ model.aiStatus === 'assisted' ? 'AI 辅助说明' : '规则说明' }}：{{ model.aiExplanation }}</text>
           </view>
         </view>
-      </view>
+      </template>
 
       <view v-if="model.main.reviewStatus !== 'published'" class="reason-card" @tap="showReasons = !showReasons">
         <text class="reason-card-title">完整排序依据 {{ showReasons ? '收起' : '展开' }}</text>
@@ -156,6 +152,7 @@ const weatherLine = computed(() => {
   return `${weather.temperature}℃ ${weather.text}`
 })
 const cardOnly = ref(false)
+const mainCardLabel = computed(() => model.value?.main.reviewStatus === 'published' ? '今日家常菜' : '今日主推荐')
 const shortReasons = computed(() => model.value?.recommendationReasons.slice(0, 4).join(' · ') || '')
 let rolloverTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -299,11 +296,11 @@ onPullDownRefresh(() => { syncDate(); loadToday() })
 .context-card { margin-bottom: 24rpx; padding: 24rpx; color: #3d4e46; background: #fff3d8; border-radius: 24rpx; }.context-kicker, .context-name, .context-copy { display: block; }
 .context-kicker { color: #8f5f18; font-size: 21rpx; font-weight: 700; }.context-name { margin-top: 8rpx; color: #342512; font-family: serif; font-size: 38rpx; font-weight: 800; }.context-copy { margin-top: 10rpx; font-size: 23rpx; line-height: 1.7; }
 .recommend-card { overflow: hidden; background: #fffef9; border-radius: 36rpx; box-shadow: 0 18rpx 55rpx rgba(18, 61, 53, .09); }.card-accent { height: 180rpx; background: linear-gradient(135deg, #d6a44a, #8f2e24); }.card-body { padding: 30rpx; }
-.eyebrow { display: block; color: #66766f; font-size: 24rpx; }.recipe-name { display: block; margin: 10rpx 0 18rpx; font-family: serif; font-size: 52rpx; font-weight: 700; }
+.eyebrow { display: block; color: #66766f; font-size: 24rpx; }.card-recipe-name { display: block; margin: 10rpx 0 18rpx; font-family: serif; font-size: 52rpx; font-weight: 700; }
 .tags { display: flex; flex-wrap: wrap; gap: 10rpx; margin-bottom: 26rpx; }.tag { padding: 8rpx 14rpx; color: #705321; background: #f5e8c8; border-radius: 12rpx; font-size: 22rpx; }
 .primary-button { color: #fff; background: #123d35; border-radius: 22rpx; font-size: 28rpx; font-weight: 800; }.reason { display: block; margin-top: 22rpx; color: #66766f; font-size: 23rpx; line-height: 1.7; }.reason-strong { margin-right: 8rpx; color: #142b26; font-weight: 700; }
-.alternatives { margin-top: 34rpx; }.section-title { display: block; margin-bottom: 18rpx; font-family: serif; font-size: 36rpx; font-weight: 700; }.alternative-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; }
-.alternative-card { padding: 24rpx; background: rgba(255,255,255,.7); border: 1rpx solid #dce2dc; border-radius: 24rpx; }.alternative-name, .alternative-meta { display: block; }.alternative-name { font-size: 28rpx; font-weight: 700; }.alternative-meta { margin-top: 10rpx; color: #66766f; font-size: 21rpx; line-height: 1.5; }
+.section-title { display: block; margin: 34rpx 0 18rpx; font-family: serif; font-size: 36rpx; font-weight: 700; }
+.alternative-card + .alternative-card { margin-top: 24rpx; }
 .reason-card { margin-top: 24rpx; padding: 22rpx; background: #f7f4eb; border-radius: 20rpx; }.reason-card-title, .reason-item { display: block; }.reason-card-title { margin-bottom: 8rpx; color: #263c35; font-size: 24rpx; font-weight: 700; }.reason-item { color: #66766f; font-size: 21rpx; line-height: 1.7; }
 .safety-note, .fallback-note { margin-top: 24rpx; padding: 22rpx; border-radius: 20rpx; font-size: 22rpx; line-height: 1.6; }.safety-note { color: #5d6d66; background: #edf1ee; }.fallback-note { color: #79511f; background: #fff1d5; }
 .state-card { padding: 28rpx; background: #fffef9; border-radius: 30rpx; }.safety-block { border: 2rpx solid #d9a07c; background: #fff5ed; }.state-kicker { display: block; margin-bottom: 10rpx; color: #a44a2f; font-size: 21rpx; font-weight: 800; }

@@ -98,9 +98,9 @@ import type { PantryCategory, PantryMatchKind, PantryMatchResult, PantryRecipeMa
 const ingredientGroups: Array<{ category: PantryCategory; items: string[] }> = [
   { category: '主食', items: ['大米', '小米', '糯米', '小麦粉', '粽叶', '莲子'] },
   { category: '蔬菜水果', items: ['番茄', '山药', '南瓜', '绿叶菜', '白菜', '菠菜', '胡萝卜', '春笋', '香菇', '莲藕', '雪梨', '白萝卜', '红枣'] },
-  { category: '肉蛋奶', items: ['鸡蛋', '牛肉', '牛奶'] },
+  { category: '肉蛋奶', items: ['鸡蛋', '鸡肉', '牛肉', '牛奶'] },
   { category: '豆制品', items: ['豆腐', '红豆', '豌豆', '红豆沙'] },
-  { category: '调味品', items: ['食用油', '米醋', '大蒜'] },
+  { category: '调味品', items: ['食用油', '盐', '米醋', '大蒜'] },
 ]
 const commonTools = ['汤锅', '大汤锅', '炖锅', '菜刀', '炒锅', '锅铲', '电饭锅', '烤箱', '烤盘', '面盆', '擀面杖', '量杯', '棉绳', '月饼模具', '洁净玻璃容器']
   .map((value) => ({ value, label: value }))

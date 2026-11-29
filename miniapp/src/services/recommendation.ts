@@ -136,7 +136,7 @@ export function rankM3Recommendations(
   })
 
   ranked.sort((left, right) => right.score - left.score || left.recipe.id.localeCompare(right.recipe.id))
-  const selected = ranked.slice(0, 3).map(({ recipe }) => ({ ...recipe }))
+  const selected = ranked.slice(0, 6).map(({ recipe }) => ({ ...recipe }))
   const repeatedAvoided = Boolean(recentMainRecipeIds.length && selected[0] && !recentMainRecipeIds.includes(selected[0].id))
   const reasons = selected[0]?.reviewStatus === 'published'
     ? [selected[0].reason]

@@ -166,13 +166,18 @@ export async function getTodayExperience({
     if (!ingredients.length) return { safety, message: '没有识别到当前食谱库可匹配的食材，请到食材页逐项选择。' }
     const matched = matchPantryRecipes({
       ingredients, tools: ['汤锅', '炒锅', '菜刀'], maxMinutes: 45,
-      targetServings: 2, maxAdditionalIngredients: 1,
+      targetServings: 2, maxAdditionalIngredients: 2,
     }, localProfile, { allowDemoContent: runtimeConfig.dataMode === 'demo' })
-    if (!matched.matches.length) return { safety, message: matched.message }
+    const [mainMatch, ...otherMatches] = matched.matches
+    if (!mainMatch) return { safety, message: matched.message }
     return { safety, model: {
-      calendar, weather, main: matched.matches[0].recipe,
-      alternatives: matched.matches.slice(1, 3).map(item => item.recipe),
-      recommendationReasons: ['按你提供的食材匹配', '按汤锅、炒锅、菜刀等常用厨具估算；请在食材页核对实际条件'],
+      calendar, weather, main: mainMatch.recipe,
+      alternatives: otherMatches.slice(0, 2).map(item => item.recipe),
+      recommendationReasons: [
+        '按你提供的食材匹配',
+        ...mainMatch.missingIngredients.map(item => `未提到${item}`),
+        '按汤锅、炒锅、菜刀等常用厨具估算；请在食材页核对实际条件',
+      ],
       fallbackUsed: true, aiStatus: 'rules_fallback',
       usedFactors: { weather: weather.text, region: profile.city, feelings: fallbackCheckIn.feelings, ingredients },
     } }
@@ -188,7 +193,7 @@ export async function getTodayExperience({
       calendar,
       weather,
       main: selection.recipes[0],
-      alternatives: selection.recipes.slice(1, 3),
+      alternatives: naturalText.trim() ? selection.recipes.slice(1, 3) : selection.recipes.slice(1),
       contentBundle: selection.bundle,
       recommendationReasons: selection.reasons,
       fallbackUsed: selection.fallbackUsed,

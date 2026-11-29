@@ -71,5 +71,400 @@
     "version": "1.0.0",
     "reviewStatus": "published",
     "updatedAt": "2026-11-29"
+  },
+  {
+    "id": "recipe-tomato-egg",
+    "name": "番茄炒蛋",
+    "category": "菜",
+    "minutes": 15,
+    "tags": [
+      "家常快手",
+      "酸甜口"
+    ],
+    "reason": "番茄炒出汁后再放鸡蛋，蛋块能裹上番茄汁。",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "番茄",
+        "amount": "300克",
+        "preparation": "切小块",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "鸡蛋",
+        "amount": "3个",
+        "preparation": "打散",
+        "allergenTags": [
+          "鸡蛋"
+        ],
+        "isKey": true
+      },
+      {
+        "name": "食用油",
+        "amount": "15毫升",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "盐",
+        "amount": "2克",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "炒锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "鸡蛋打散，番茄洗净切小块。"
+      },
+      {
+        "order": 2,
+        "action": "热锅放一半油，倒入蛋液炒至凝固后盛出。"
+      },
+      {
+        "order": 3,
+        "action": "用剩余的油炒番茄，炒软出汁后加盐。"
+      },
+      {
+        "order": 4,
+        "action": "放回鸡蛋，翻炒至鸡蛋完全熟透即可。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [
+      "鸡蛋"
+    ],
+    "exclusions": [],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "炒菜"
+    ],
+    "sourceNote": "云循编写的家常烹饪做法。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
+  },
+  {
+    "id": "recipe-pumpkin-millet-porridge",
+    "name": "南瓜小米粥",
+    "category": "粥",
+    "minutes": 35,
+    "tags": [
+      "家常主食",
+      "一锅煮"
+    ],
+    "reason": "南瓜切成小丁和小米同煮，煮软后压几下，粥里就有自然的南瓜甜味。",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "南瓜",
+        "amount": "180克",
+        "preparation": "去皮去籽切丁",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "小米",
+        "amount": "60克",
+        "preparation": "淘洗",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "清水",
+        "amount": "750毫升",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "汤锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "南瓜去皮去籽切丁，小米淘洗沥水。"
+      },
+      {
+        "order": 2,
+        "action": "锅内加清水烧开，放入小米和南瓜。"
+      },
+      {
+        "order": 3,
+        "action": "转小火煮约25分钟，期间搅拌几次，防止糊底。"
+      },
+      {
+        "order": 4,
+        "action": "小米煮软后压散部分南瓜，搅匀即可。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [],
+    "exclusions": [],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "粥"
+    ],
+    "sourceNote": "云循编写的家常烹饪做法。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
+  },
+  {
+    "id": "recipe-mushroom-tofu",
+    "name": "香菇烧豆腐",
+    "category": "菜",
+    "minutes": 20,
+    "tags": [
+      "家常素菜",
+      "一锅烧"
+    ],
+    "reason": "鲜香菇先炒香，再和豆腐小火烧几分钟。",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "香菇",
+        "amount": "120克",
+        "preparation": "去蒂切片",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "豆腐",
+        "amount": "300克",
+        "preparation": "切块",
+        "allergenTags": [
+          "大豆"
+        ],
+        "isKey": true
+      },
+      {
+        "name": "食用油",
+        "amount": "10毫升",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "盐",
+        "amount": "2克",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "清水",
+        "amount": "120毫升",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "炒锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "香菇洗净切片，豆腐切成约2厘米的块。"
+      },
+      {
+        "order": 2,
+        "action": "热锅下油，放香菇炒至变软、出香味。"
+      },
+      {
+        "order": 3,
+        "action": "加豆腐、清水和盐，水开后转小火烧约8分钟，煮至香菇和豆腐熟透。"
+      },
+      {
+        "order": 4,
+        "action": "开盖稍收汤汁，轻轻推匀后盛出。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [
+      "大豆"
+    ],
+    "exclusions": [],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "烧菜"
+    ],
+    "sourceNote": "云循编写的家常烹饪做法。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
+  },
+  {
+    "id": "recipe-garlic-greens",
+    "name": "蒜蓉炒青菜",
+    "category": "菜",
+    "minutes": 12,
+    "tags": [
+      "家常快手",
+      "绿叶菜"
+    ],
+    "reason": "菜梗先下锅，菜叶后下锅，两部分都容易炒到合适的口感。",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "绿叶菜",
+        "amount": "300克",
+        "preparation": "洗净切段",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "大蒜",
+        "amount": "10克",
+        "preparation": "切末",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "食用油",
+        "amount": "10毫升",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "盐",
+        "amount": "2克",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "炒锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "青菜洗净沥水，把菜梗和菜叶分开，大蒜切末。"
+      },
+      {
+        "order": 2,
+        "action": "热锅下油，放蒜末炒香，加入菜梗翻炒。"
+      },
+      {
+        "order": 3,
+        "action": "放入菜叶一起炒熟，加盐拌匀后盛出。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [],
+    "exclusions": [],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "炒菜"
+    ],
+    "sourceNote": "云循编写的家常烹饪做法。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
+  },
+  {
+    "id": "recipe-carrot-chicken",
+    "name": "胡萝卜炒鸡丁",
+    "category": "菜",
+    "minutes": 25,
+    "tags": [
+      "家常荤菜",
+      "下饭菜"
+    ],
+    "reason": "鸡肉和胡萝卜切成小丁，分先后下锅，便于炒熟。",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "鸡肉",
+        "amount": "220克",
+        "preparation": "选鸡胸肉，切小丁",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "胡萝卜",
+        "amount": "150克",
+        "preparation": "切小丁",
+        "allergenTags": [],
+        "isKey": true
+      },
+      {
+        "name": "食用油",
+        "amount": "15毫升",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "盐",
+        "amount": "2克",
+        "allergenTags": [],
+        "isKey": false
+      },
+      {
+        "name": "清水",
+        "amount": "50毫升",
+        "allergenTags": [],
+        "isKey": false
+      }
+    ],
+    "tools": [
+      "炒锅",
+      "菜刀"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "action": "胡萝卜洗净切丁，再用专用案板切鸡胸肉。"
+      },
+      {
+        "order": 2,
+        "action": "热锅下油，放鸡丁翻炒至表面变色，再加入胡萝卜丁。"
+      },
+      {
+        "order": 3,
+        "action": "加清水，盖锅盖焖约4分钟，再开盖翻炒至鸡丁中心达到74℃、胡萝卜熟软。"
+      },
+      {
+        "order": 4,
+        "action": "加盐拌匀，收干多余汤汁后盛出。"
+      }
+    ],
+    "substitutions": [],
+    "allergens": [],
+    "exclusions": [],
+    "regions": [
+      "全国"
+    ],
+    "sceneTags": [
+      "炒菜"
+    ],
+    "sourceNote": "云循编写的家常烹饪做法。",
+    "source": "云循家常菜谱",
+    "isDemo": false,
+    "version": "1.0.0",
+    "reviewStatus": "published",
+    "updatedAt": "2026-11-29"
   }
 ]
