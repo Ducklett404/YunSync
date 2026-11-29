@@ -13,6 +13,7 @@ export interface RecipeSearchResult {
   version: string
   tags: string[]
   description?: string
+  evidence?: string[]
 }
 
 const howToCookCategories: Record<string, string> = {

@@ -1,5 +1,5 @@
 import { runtimeConfig } from '../config/runtime'
-import type { RecipeSearchQuery } from '../services/recipe-search'
+import type { RecipeSearchResult } from '../services/recipe-search'
 import type {
   FestivalContentBundle,
   PantryRecipeMatch,
@@ -85,13 +85,15 @@ function requestCloud<T>(path: string, data?: Record<string, unknown>, timeout =
   })
 }
 
-export async function requestRecipeSearchTerms(text: string): Promise<RecipeSearchQuery | undefined> {
-  const baseUrl = runtimeConfig.recipeSearchApiBaseUrl
-  if (!baseUrl) return
-  const result = await requestCloud<{ status: string; query: RecipeSearchQuery | null }>(
-    '/v1/recipes/search-terms', { text }, runtimeConfig.cloudNaturalTimeoutMs, baseUrl,
-  )
-  if (result.status === 'assisted' && result.query) return result.query
+interface CookbookAnswer {
+  status: 'assisted' | 'retrieved' | 'unavailable' | 'no_match' | 'unsupported' | 'unrecognized' | 'skipped'
+  message: string
+  results: RecipeSearchResult[]
+}
+
+export function askCookbook(text: string) {
+  return requestCloud<CookbookAnswer>('/v1/recipes/ask', { text },
+    runtimeConfig.cookbookTimeoutMs, runtimeConfig.recipeSearchApiBaseUrl)
 }
 
 function cityRegion(city: string): string {

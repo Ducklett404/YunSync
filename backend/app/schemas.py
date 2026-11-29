@@ -123,3 +123,25 @@ class RecipeSearchTerms(BaseModel):
 
     dishNames: list[SearchTerm] = Field(max_length=4)
     ingredients: list[SearchTerm] = Field(max_length=8)
+
+
+class CookbookQuery(RecipeSearchTerms):
+    excludedIngredients: list[SearchTerm] = Field(max_length=8)
+    maxMinutes: int | None = Field(ge=1, le=1440)
+    lowOil: bool
+    nonSpicy: bool
+    # Each term must be supported by a recipe's title, tags, tools or instructions.
+    features: list[SearchTerm] = Field(max_length=6)
+    unsupported: list[SearchTerm] = Field(max_length=6)
+
+
+class RecipeCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: SearchTerm
+    reason: str = Field(min_length=1, max_length=120)
+    evidence: list[int] = Field(min_length=1, max_length=3)
+
+
+class CookbookSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    choices: list[RecipeCitation] = Field(min_length=1, max_length=3)

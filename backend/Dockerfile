@@ -8,6 +8,7 @@ COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/app ./app
+COPY miniapp/src/data/cookbook.json miniapp/src/data/howtocook.json miniapp/src/data/howtocook-LICENSE.txt /miniapp/src/data/
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./alembic.ini
 COPY backend/seeds ./seeds

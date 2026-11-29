@@ -15,11 +15,16 @@
     <form class="natural-card" @submit="submitNatural">
       <text class="natural-title">一句话告诉云循</text>
       <text class="natural-hint">输入菜名查做法，也可以描述手边的食材。</text>
-      <text v-if="runtimeConfig.recipeSearchApiBaseUrl" class="natural-hint">需要理解的烹饪描述会发给 AI 提取关键词。</text>
+      <text v-if="runtimeConfig.recipeSearchApiBaseUrl" class="natural-hint">可以加上时间和口味，例如“想吃豆腐，少油、不辣，20 分钟内做好”。AI 会结合候选菜谱给出依据。</text>
       <textarea v-model="naturalInput" name="ingredients" class="natural-input" maxlength="200" placeholder="例如：宫保鸡丁，或家里有莲藕和雪梨" />
       <view class="natural-actions">
+        <!-- #ifdef MP-WEIXIN -->
+        <button class="natural-button" :disabled="!naturalInput.trim()" @tap="submitNatural">查找食谱</button>
+        <!-- #endif -->
+        <!-- #ifndef MP-WEIXIN -->
         <button class="natural-button" :disabled="!naturalInput.trim()" form-type="submit">查找食谱</button>
-        <button v-if="submittedNaturalText || searchResults.length || searching" class="natural-clear" @click="clearNatural">清除</button>
+        <!-- #endif -->
+        <button v-if="submittedNaturalText || searchMessage || searchResults.length || searching" class="natural-clear" @click="clearNatural">清除</button>
       </view>
       <text v-if="submittedNaturalText" class="natural-hint">本次描述仅用于当前推荐，不保存在本机或推荐审计中。</text>
     </form>
@@ -38,10 +43,17 @@
     </template>
 
     <view v-if="!cardOnly && searchResults.length" class="search-results">
-      <text class="section-title">{{ aiSearchMatched ? 'AI 辅助搜索结果' : '菜名搜索结果' }}</text>
+      <text class="section-title">{{ searchMessage ? '按要求选菜' : '菜名搜索结果' }}</text>
+      <text v-if="searchMessage" class="natural-hint">{{ searchMessage }}</text>
       <RecipeCard v-for="recipe in searchResults" :key="recipe.id" class="search-result"
         :label="recipe.source" :name="recipe.name" :tags="recipe.tags" :description="recipe.description"
+        :explanation="recipe.evidence?.length ? '菜谱依据：' + recipe.evidence.join('　') : undefined"
         title-class="search-name" @open="showRecipeDetail(recipe)" />
+    </view>
+
+    <view v-else-if="searchMessage && !cardOnly" class="state-card">
+      <text class="state-title">本次查找结果</text>
+      <text class="state-copy">{{ searchMessage }}</text>
     </view>
 
     <view v-else-if="loading || searching" class="state-card">
@@ -118,7 +130,7 @@ import { computed, ref } from 'vue'
 import RecipeCard from '../../components/RecipeCard.vue'
 import { onHide, onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
 import { chinaDateKey, personalized, resolveCalendar, solarTermPeriod } from '../../data/m2'
-import { requestRecipeSearchTerms } from '../../adapters/cloud'
+import { askCookbook } from '../../adapters/cloud'
 import { runtimeConfig } from '../../config/runtime'
 import { loadDailyCheckIn, saveDailyCheckIn } from '../../services/checkin'
 import { loadRecentMainRecipeIds, saveMainRecommendation } from '../../services/history'
@@ -143,7 +155,7 @@ const showReasons = ref(false)
 const naturalInput = ref('')
 const submittedNaturalText = ref('')
 const searchResults = ref<RecipeSearchResult[]>([])
-const aiSearchMatched = ref(false)
+const searchMessage = ref('')
 const searching = ref(false)
 let searchVersion = 0
 let loadVersion = 0
@@ -236,37 +248,47 @@ async function loadToday() {
 function resetSearch() {
   searchVersion += 1
   searchResults.value = []
-  aiSearchMatched.value = false
+  searchMessage.value = ''
   searching.value = false
 }
 
 async function submitNatural(event: Event) {
-  const submitted = event as CustomEvent<{ value: { ingredients: string } }>
+  const submitted = event as CustomEvent<{ value?: { ingredients?: string } }>
   const text = (submitted.detail?.value?.ingredients ?? naturalInput.value).trim()
   if (!text) return
   resetSearch()
   const version = searchVersion
   const hasIngredientList = text.split(/[、，,；;\r\n]+/).filter(part => part.trim()).length > 1
-  searchResults.value = hasIngredientList ? [] : searchRecipes({ dishNames: [text] })
   submittedNaturalText.value = ''
-  if (searchResults.value.length) return
-
   const hasRestrictions = profile.value.allergens.length || profile.value.doctorDietRestrictions.length
   const safetyCheck = screenSafety(profile.value, { ...checkIn.value, note: `${checkIn.value.note} ${text}` })
-  if (runtimeConfig.recipeSearchApiBaseUrl && !hasRestrictions && !safetyCheck.blocked) {
+  const canSearch = !hasRestrictions && !safetyCheck.blocked
+  if (canSearch && !hasIngredientList) {
+    searchResults.value = searchRecipes({ dishNames: [text] })
+    if (searchResults.value.length) return
+  }
+  if (runtimeConfig.recipeSearchApiBaseUrl && canSearch) {
     searching.value = true
     try {
-      const query = await requestRecipeSearchTerms(text)
+      const answer = await askCookbook(text)
       if (version !== searchVersion) return
-      searchResults.value = query ? searchRecipes(query) : []
-      aiSearchMatched.value = searchResults.value.length > 0
+      if (answer.status !== 'unrecognized') {
+        searchResults.value = answer.results
+        searchMessage.value = answer.message
+        return
+      }
     } catch {
-      // Preserve deterministic matching if the model service is unavailable.
+      if (version === searchVersion) searchMessage.value = '菜谱服务暂时无法连接。请重试，或直接输入菜名查本地菜谱。'
+      return
     } finally {
       if (version === searchVersion) searching.value = false
     }
   }
-  if (version !== searchVersion || searchResults.value.length) return
+  if (version !== searchVersion) return
+  if (canSearch && !runtimeConfig.recipeSearchApiBaseUrl && /少油|不辣|分钟|不放|别放|预算/.test(text)) {
+    searchMessage.value = '按条件选菜需要连接菜谱服务。当前可以直接输入菜名查本地菜谱。'
+    return
+  }
   submittedNaturalText.value = text
   loadToday()
 }
@@ -318,6 +340,7 @@ onShow(() => {
   const next = loadProfile()
   const changed = JSON.stringify(next) !== JSON.stringify(profile.value)
   profile.value = next
+  if (changed) resetSearch()
   if (syncDate() || changed) loadToday()
   scheduleDayChange()
 })

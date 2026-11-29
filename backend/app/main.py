@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from . import __version__
 from .cache import ResilientCache
 from .config import Settings
+from .cookbook import answer_question
 from .database import ContentRepository, Database, DatabaseUnavailable, seed_demo_content
 from .maas import MaaSClient
 from .natural import NaturalRecommendationService, lookup_recipe_terms
@@ -190,6 +191,10 @@ def create_app(
     @app.post("/v1/recommendations/natural")
     def recommendations_natural(payload: NaturalRecommendationRequest):
         return natural.recommend(payload)
+
+    @app.post("/v1/recipes/ask")
+    def ask_cookbook(payload: RecipeSearchRequest):
+        return answer_question(payload.text, maas)
 
     @app.post("/v1/recipes/search-terms")
     def recipe_search_terms(payload: RecipeSearchRequest):

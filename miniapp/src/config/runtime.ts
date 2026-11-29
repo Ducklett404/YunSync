@@ -12,6 +12,7 @@ export const runtimeConfig = {
   cloudApiBaseUrl: (environment.VITE_YUNSYNC_API_BASE_URL || '').trim().replace(/\/$/, ''),
   recipeSearchApiBaseUrl: (environment.VITE_YUNSYNC_SEARCH_API_BASE_URL || '').trim().replace(/\/$/, ''),
   cloudApiTimeoutMs,
+  cookbookTimeoutMs: positiveNumber(environment.VITE_YUNSYNC_COOKBOOK_TIMEOUT_MS, 60000),
   cloudNaturalTimeoutMs: positiveNumber(environment.VITE_YUNSYNC_NATURAL_TIMEOUT_MS, cloudApiTimeoutMs),
   weatherEndpoint: (environment.VITE_YUNSYNC_WEATHER_ENDPOINT || '').trim(),
   weatherProvider: (environment.VITE_YUNSYNC_WEATHER_PROVIDER || '').trim(),
