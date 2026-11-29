@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 
 Feeling = Literal[
@@ -107,3 +107,19 @@ class ExplanationChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     clauses: list[Literal["seasonal_content", "weather_ranked", "region_ranked", "feeling_ranked", "pantry_match", "safety_filtered", "general_safe_content"]] = Field(min_length=1, max_length=3)
+
+
+class RecipeSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=200)
+
+
+SearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+
+
+class RecipeSearchTerms(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dishNames: list[SearchTerm] = Field(max_length=4)
+    ingredients: list[SearchTerm] = Field(max_length=8)

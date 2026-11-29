@@ -27,6 +27,14 @@
 - M12 可选云 API：配置 `VITE_YUNSYNC_API_BASE_URL` 后，今日推荐和食材匹配调用后端；失败时保留离线确定性规则。
 - M13 首页“一句话告诉云循”：明确提交后临时向后端发送最多 200 字描述，展示受控解释和实际参与的推荐条件；不在本机持久化该描述。
 
+## 本地菜谱搜索
+
+「今日」的查找入口会先按菜名检索，按精确匹配、前缀匹配和包含匹配排序。无菜名结果时沿用一句话食材匹配。HowToCook 的 375 篇菜谱与项目本身的菜谱一起在本地检索，详情保留上游原料、用量、做法、补充说明和固定版本来源。开放菜谱用于烹饪查阅，现有个性化推荐依然使用自己的内容库。
+
+来源为 [HowToCook 固定版本](https://github.com/Anduin2017/HowToCook/tree/58c1b9af7900a9489c340bca39ef94a9a62314b1)，授权文本随数据保存在 `src/data/howtocook-LICENSE.txt`。更新时下载目标版本的 GitHub 源码 ZIP，在 PowerShell 7 运行 `./scripts/import-howtocook.ps1 -Archive <ZIP路径>`。
+
+`searchRecipes({ dishNames, ingredients })` 接收结构化搜索条件。后续接入模型时，可以让服务端从自然语言提取这两个字段，再由本地检索返回真实菜谱及来源。
+
 ## 命令
 
 ```bash

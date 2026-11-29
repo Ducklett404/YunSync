@@ -14,11 +14,12 @@
     <template v-if="!cardOnly">
     <form class="natural-card" @submit="submitNatural">
       <text class="natural-title">一句话告诉云循</text>
-      <text class="natural-hint">输入手边的食材，看看可以做哪道菜。</text>
-      <textarea v-model="naturalInput" name="ingredients" class="natural-input" maxlength="200" placeholder="家里有莲藕和雪梨，可以做什么？" />
+      <text class="natural-hint">输入菜名查做法，也可以描述手边的食材。</text>
+      <text v-if="runtimeConfig.recipeSearchApiBaseUrl" class="natural-hint">需要理解的烹饪描述会发给 AI 提取关键词。</text>
+      <textarea v-model="naturalInput" name="ingredients" class="natural-input" maxlength="200" placeholder="例如：宫保鸡丁，或家里有莲藕和雪梨" />
       <view class="natural-actions">
-        <button class="natural-button" :disabled="!naturalInput.trim()" form-type="submit">看看适合做什么</button>
-        <button v-if="submittedNaturalText" class="natural-clear" @click="clearNatural">清除</button>
+        <button class="natural-button" :disabled="!naturalInput.trim()" form-type="submit">查找食谱</button>
+        <button v-if="submittedNaturalText || searchResults.length || searching" class="natural-clear" @click="clearNatural">清除</button>
       </view>
       <text v-if="submittedNaturalText" class="natural-hint">本次描述仅用于当前推荐，不保存在本机或推荐审计中。</text>
     </form>
@@ -36,7 +37,14 @@
 
     </template>
 
-    <view v-if="loading" class="state-card">
+    <view v-if="!cardOnly && searchResults.length" class="search-results">
+      <text class="section-title">{{ aiSearchMatched ? 'AI 辅助搜索结果' : '菜名搜索结果' }}</text>
+      <RecipeCard v-for="recipe in searchResults" :key="recipe.id" class="search-result"
+        :label="recipe.source" :name="recipe.name" :tags="recipe.tags" :description="recipe.description"
+        title-class="search-name" @open="showRecipeDetail(recipe)" />
+    </view>
+
+    <view v-else-if="loading || searching" class="state-card">
       <view class="skeleton wide" /><view class="skeleton medium" /><view class="skeleton card" />
     </view>
 
@@ -75,20 +83,13 @@
 
       <template v-for="(recipe, index) in [model.main, ...model.alternatives]" :key="recipe.id">
         <text v-if="index === 1" class="section-title">{{ submittedNaturalText ? '其他匹配食谱' : '更多推荐' }}</text>
-        <view class="recommend-card" :class="{ 'alternative-card': index > 0 }">
-          <view class="card-accent" />
-          <view class="card-body">
-            <text class="eyebrow">{{ index === 0 ? mainCardLabel : '备选食谱' }}</text>
-            <text class="card-recipe-name" :class="index === 0 ? 'recipe-name' : 'alternative-name'">{{ recipe.name }}</text>
-            <view class="tags"><text v-for="tag in recipe.tags" :key="tag" class="tag">{{ tag }}</text></view>
-            <button class="primary-button" @tap="showRecipeDetail(recipe)">看食材和做法</button>
-            <text class="reason">
-              <text v-if="index === 0 && recipe.reviewStatus !== 'published'" class="reason-strong">为什么推荐？</text>
-              {{ index === 0 ? shortReasons : recipe.reason }}
-            </text>
-            <text v-if="index === 0 && model.aiExplanation" class="ai-explanation">{{ model.aiStatus === 'assisted' ? 'AI 辅助说明' : '规则说明' }}：{{ model.aiExplanation }}</text>
-          </view>
-        </view>
+        <RecipeCard :class="{ 'alternative-card': index > 0 }"
+          :label="index === 0 ? mainCardLabel : '备选食谱'"
+          :name="recipe.name" :title-class="index === 0 ? 'recipe-name' : 'alternative-name'" :tags="recipe.tags"
+          :description="index === 0 ? shortReasons : recipe.reason"
+          :description-label="index === 0 && recipe.reviewStatus !== 'published' ? '为什么推荐？' : undefined"
+          :explanation="index === 0 ? mainCardExplanation : undefined"
+          @open="showRecipeDetail(recipe)" />
       </template>
 
       <view v-if="model.main.reviewStatus !== 'published'" class="reason-card" @tap="showReasons = !showReasons">
@@ -114,11 +115,17 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import RecipeCard from '../../components/RecipeCard.vue'
 import { onHide, onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
 import { chinaDateKey, personalized, resolveCalendar, solarTermPeriod } from '../../data/m2'
+import { requestRecipeSearchTerms } from '../../adapters/cloud'
+import { runtimeConfig } from '../../config/runtime'
 import { loadDailyCheckIn, saveDailyCheckIn } from '../../services/checkin'
 import { loadRecentMainRecipeIds, saveMainRecommendation } from '../../services/history'
 import { loadProfile, saveProfile } from '../../services/profile'
+import { searchRecipes } from '../../services/recipe-search'
+import { screenSafety } from '../../services/safety'
+import type { RecipeSearchResult } from '../../services/recipe-search'
 import { getTodayExperience } from '../../services/today'
 import type { DailyCheckIn, FeelingOption, RecipeTemplate, SafetyDecision, TodayViewModel } from '../../types/domain'
 
@@ -135,6 +142,10 @@ const model = ref<TodayViewModel>()
 const showReasons = ref(false)
 const naturalInput = ref('')
 const submittedNaturalText = ref('')
+const searchResults = ref<RecipeSearchResult[]>([])
+const aiSearchMatched = ref(false)
+const searching = ref(false)
+let searchVersion = 0
 let loadVersion = 0
 
 const calendar = computed(() => model.value?.calendar || resolveCalendar(selectedDateKey.value))
@@ -153,6 +164,12 @@ const weatherLine = computed(() => {
 })
 const cardOnly = ref(false)
 const mainCardLabel = computed(() => model.value?.main.reviewStatus === 'published' ? '今日家常菜' : '今日主推荐')
+const mainCardExplanation = computed(() => {
+  const current = model.value
+  if (!current?.aiExplanation) return
+  const label = current.aiStatus === 'assisted' ? 'AI 辅助说明' : '规则说明'
+  return `${label}：${current.aiExplanation}`
+})
 const shortReasons = computed(() => model.value?.recommendationReasons.slice(0, 4).join(' · ') || '')
 let rolloverTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -163,6 +180,7 @@ function syncDate() {
   checkIn.value = loadDailyCheckIn(next)
   naturalInput.value = ''
   submittedNaturalText.value = ''
+  resetSearch()
   return true
 }
 
@@ -215,15 +233,48 @@ async function loadToday() {
   }
 }
 
-function submitNatural(event: Event) {
+function resetSearch() {
+  searchVersion += 1
+  searchResults.value = []
+  aiSearchMatched.value = false
+  searching.value = false
+}
+
+async function submitNatural(event: Event) {
   const submitted = event as CustomEvent<{ value: { ingredients: string } }>
-  submittedNaturalText.value = (submitted.detail?.value?.ingredients ?? naturalInput.value).trim()
-  if (submittedNaturalText.value) loadToday()
+  const text = (submitted.detail?.value?.ingredients ?? naturalInput.value).trim()
+  if (!text) return
+  resetSearch()
+  const version = searchVersion
+  const hasIngredientList = text.split(/[、，,；;\r\n]+/).filter(part => part.trim()).length > 1
+  searchResults.value = hasIngredientList ? [] : searchRecipes({ dishNames: [text] })
+  submittedNaturalText.value = ''
+  if (searchResults.value.length) return
+
+  const hasRestrictions = profile.value.allergens.length || profile.value.doctorDietRestrictions.length
+  const safetyCheck = screenSafety(profile.value, { ...checkIn.value, note: `${checkIn.value.note} ${text}` })
+  if (runtimeConfig.recipeSearchApiBaseUrl && !hasRestrictions && !safetyCheck.blocked) {
+    searching.value = true
+    try {
+      const query = await requestRecipeSearchTerms(text)
+      if (version !== searchVersion) return
+      searchResults.value = query ? searchRecipes(query) : []
+      aiSearchMatched.value = searchResults.value.length > 0
+    } catch {
+      // Preserve deterministic matching if the model service is unavailable.
+    } finally {
+      if (version === searchVersion) searching.value = false
+    }
+  }
+  if (version !== searchVersion || searchResults.value.length) return
+  submittedNaturalText.value = text
+  loadToday()
 }
 
 function clearNatural() {
   naturalInput.value = ''
   submittedNaturalText.value = ''
+  resetSearch()
   loadToday()
 }
 
@@ -254,7 +305,7 @@ function chooseCity() {
 }
 
 function openProfile() { uni.switchTab({ url: '/pages/profile/index' }) }
-function showRecipeDetail(recipe: RecipeTemplate) {
+function showRecipeDetail(recipe: Pick<RecipeTemplate, 'id' | 'version'>) {
   uni.navigateTo({ url: `/pages/recipe/detail?id=${encodeURIComponent(recipe.id)}&version=${encodeURIComponent(recipe.version)}` })
 }
 
@@ -271,7 +322,7 @@ onShow(() => {
   scheduleDayChange()
 })
 onHide(stopDayTimer)
-onUnload(stopDayTimer)
+onUnload(() => { stopDayTimer(); searchVersion += 1 })
 onPullDownRefresh(() => { syncDate(); loadToday() })
 </script>
 
@@ -289,18 +340,14 @@ onPullDownRefresh(() => { syncDate(); loadToday() })
 .calendar-context { display: block; margin-top: 6rpx; color: #8f5f18; font-size: 24rpx; font-weight: 700; }.weather { margin-top: 8rpx; color: #66766f; font-size: 25rpx; }
 .city { margin: 0; padding: 0 24rpx; color: #123d35; background: #e7eee9; border-radius: 999rpx; font-size: 26rpx; }
 .checkin { margin-bottom: 24rpx; }.section-label { color: #66766f; font-size: 26rpx; }.chips { width: 100%; margin-top: 12rpx; white-space: nowrap; }.chip-row { display: inline-flex; gap: 12rpx; }
-.natural-card { margin-bottom: 24rpx; padding: 24rpx; background: #edf3ef; border-radius: 24rpx; }.natural-title { display: block; font-size: 30rpx; font-weight: 700; color: #123d35; }.natural-hint { display: block; margin-top: 10rpx; color: #60736a; font-size: 22rpx; line-height: 1.5; }.natural-input { box-sizing: border-box; width: 100%; height: 120rpx; margin-top: 16rpx; padding: 18rpx; background: #fffef9; border: 1rpx solid #d6dfd9; border-radius: 18rpx; font-size: 24rpx; }.natural-actions { display: flex; align-items: center; gap: 14rpx; margin-top: 14rpx; }.natural-button { flex: 1; margin: 0; color: #fff; background: #123d35; border-radius: 18rpx; font-size: 25rpx; }.natural-clear { margin: 0; color: #123d35; background: #fffef9; border-radius: 18rpx; font-size: 24rpx; }.ai-explanation { display: block; margin-top: 14rpx; color: #42534c; font-size: 22rpx; line-height: 1.6; }
+.natural-card { margin-bottom: 24rpx; padding: 24rpx; background: #edf3ef; border-radius: 24rpx; }.natural-title { display: block; font-size: 30rpx; font-weight: 700; color: #123d35; }.natural-hint { display: block; margin-top: 10rpx; color: #60736a; font-size: 22rpx; line-height: 1.5; }.natural-input { box-sizing: border-box; width: 100%; height: 120rpx; margin-top: 16rpx; padding: 18rpx; background: #fffef9; border: 1rpx solid #d6dfd9; border-radius: 18rpx; font-size: 24rpx; }.natural-actions { display: flex; align-items: center; gap: 14rpx; margin-top: 14rpx; }.natural-button { flex: 1; margin: 0; color: #fff; background: #123d35; border-radius: 18rpx; font-size: 25rpx; }.natural-clear { margin: 0; color: #123d35; background: #fffef9; border-radius: 18rpx; font-size: 24rpx; }
 .chip { margin: 0; padding: 0 24rpx; color: #42534c; background: #fffef9; border: 1rpx solid #d6dfd9; border-radius: 999rpx; font-size: 25rpx; }.chip.active { color: #fff; background: #123d35; border-color: #123d35; }
 .note-input { box-sizing: border-box; width: 100%; height: 120rpx; margin-top: 16rpx; padding: 18rpx 20rpx; background: #fffef9; border: 1rpx solid #d6dfd9; border-radius: 18rpx; font-size: 24rpx; }
 .checkin-hint { display: block; margin-top: 8rpx; color: #809088; font-size: 20rpx; }
 .context-card { margin-bottom: 24rpx; padding: 24rpx; color: #3d4e46; background: #fff3d8; border-radius: 24rpx; }.context-kicker, .context-name, .context-copy { display: block; }
 .context-kicker { color: #8f5f18; font-size: 21rpx; font-weight: 700; }.context-name { margin-top: 8rpx; color: #342512; font-family: serif; font-size: 38rpx; font-weight: 800; }.context-copy { margin-top: 10rpx; font-size: 23rpx; line-height: 1.7; }
-.recommend-card { overflow: hidden; background: #fffef9; border-radius: 36rpx; box-shadow: 0 18rpx 55rpx rgba(18, 61, 53, .09); }.card-accent { height: 180rpx; background: linear-gradient(135deg, #d6a44a, #8f2e24); }.card-body { padding: 30rpx; }
-.eyebrow { display: block; color: #66766f; font-size: 24rpx; }.card-recipe-name { display: block; margin: 10rpx 0 18rpx; font-family: serif; font-size: 52rpx; font-weight: 700; }
-.tags { display: flex; flex-wrap: wrap; gap: 10rpx; margin-bottom: 26rpx; }.tag { padding: 8rpx 14rpx; color: #705321; background: #f5e8c8; border-radius: 12rpx; font-size: 22rpx; }
-.primary-button { color: #fff; background: #123d35; border-radius: 22rpx; font-size: 28rpx; font-weight: 800; }.reason { display: block; margin-top: 22rpx; color: #66766f; font-size: 23rpx; line-height: 1.7; }.reason-strong { margin-right: 8rpx; color: #142b26; font-weight: 700; }
 .section-title { display: block; margin: 34rpx 0 18rpx; font-family: serif; font-size: 36rpx; font-weight: 700; }
-.alternative-card + .alternative-card { margin-top: 24rpx; }
+.alternative-card + .alternative-card, .search-result + .search-result { margin-top: 24rpx; }
 .reason-card { margin-top: 24rpx; padding: 22rpx; background: #f7f4eb; border-radius: 20rpx; }.reason-card-title, .reason-item { display: block; }.reason-card-title { margin-bottom: 8rpx; color: #263c35; font-size: 24rpx; font-weight: 700; }.reason-item { color: #66766f; font-size: 21rpx; line-height: 1.7; }
 .safety-note, .fallback-note { margin-top: 24rpx; padding: 22rpx; border-radius: 20rpx; font-size: 22rpx; line-height: 1.6; }.safety-note { color: #5d6d66; background: #edf1ee; }.fallback-note { color: #79511f; background: #fff1d5; }
 .state-card { padding: 28rpx; background: #fffef9; border-radius: 30rpx; }.safety-block { border: 2rpx solid #d9a07c; background: #fff5ed; }.state-kicker { display: block; margin-bottom: 10rpx; color: #a44a2f; font-size: 21rpx; font-weight: 800; }

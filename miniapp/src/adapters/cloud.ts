@@ -1,4 +1,5 @@
 import { runtimeConfig } from '../config/runtime'
+import type { RecipeSearchQuery } from '../services/recipe-search'
 import type {
   FestivalContentBundle,
   PantryRecipeMatch,
@@ -63,11 +64,11 @@ export class CloudHttpError extends Error {
   }
 }
 
-function requestCloud<T>(path: string, data?: Record<string, unknown>, timeout = runtimeConfig.cloudApiTimeoutMs): Promise<T> {
-  if (!runtimeConfig.cloudApiBaseUrl) return Promise.reject(new Error('云 API 未配置'))
+function requestCloud<T>(path: string, data?: Record<string, unknown>, timeout = runtimeConfig.cloudApiTimeoutMs, baseUrl = runtimeConfig.cloudApiBaseUrl): Promise<T> {
+  if (!baseUrl) return Promise.reject(new Error('云 API 未配置'))
   return new Promise((resolve, reject) => {
     uni.request({
-      url: `${runtimeConfig.cloudApiBaseUrl}${path}`,
+      url: `${baseUrl}${path}`,
       method: data ? 'POST' : 'GET',
       data,
       timeout,
@@ -82,6 +83,15 @@ function requestCloud<T>(path: string, data?: Record<string, unknown>, timeout =
       fail: reject,
     })
   })
+}
+
+export async function requestRecipeSearchTerms(text: string): Promise<RecipeSearchQuery | undefined> {
+  const baseUrl = runtimeConfig.recipeSearchApiBaseUrl
+  if (!baseUrl) return
+  const result = await requestCloud<{ status: string; query: RecipeSearchQuery | null }>(
+    '/v1/recipes/search-terms', { text }, runtimeConfig.cloudNaturalTimeoutMs, baseUrl,
+  )
+  if (result.status === 'assisted' && result.query) return result.query
 }
 
 function cityRegion(city: string): string {

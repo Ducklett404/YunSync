@@ -10,6 +10,7 @@
 - `POST /v1/recommendations/pantry`
 - `GET /v1/recipes/{recipe_id}`
 - `POST /v1/recommendations/natural`：一句话体感与现有食材，MaaS 辅助抽取和说明
+- `POST /v1/recipes/search-terms`：将烹饪问题转成菜名和食材关键词，由前端在本地菜谱库检索
 - PostgreSQL/SQLite 数据模型、Alembic 迁移和 12 道 DEMO 食谱种子
 - Redis/DCS 天气与推荐缓存、版本前缀、TTL、空结果缓存和接口限流
 - RDS、DCS、天气异常的明确降级状态
@@ -48,6 +49,8 @@ cd backend
 华为云官方 V2 规范示例在贵阳一使用 `https://api.modelarts-maas.com/v2/chat/completions`，香港使用 `https://api-ap-southeast-1.modelarts-maas.com/v2/chat/completions`。请以实际开通区域与控制台调用说明为准。参见 [MaaS V2 官方调用规范](https://support.huaweicloud.com/model-call-maas/model-call-019.html)。本地未配置 MaaS 时，接口返回规则推荐并标记 `degraded: ["maas"]`。
 
 不要提交 `.env`、数据库密码、Redis 密码、天气或 MaaS 密钥、Terraform state。
+
+使用 DeepSeek 官方服务时，可将 `YUNSYNC_MAAS_API_URL` 设为 `https://api.deepseek.com/chat/completions`、`YUNSYNC_MAAS_MODEL` 设为 `deepseek-flash`，并从后端运行环境提供 `YUNSYNC_MAAS_API_KEY`。本地 H5 设定 `VITE_YUNSYNC_SEARCH_API_BASE_URL=http://127.0.0.1:8000`，后端 `YUNSYNC_CORS_ORIGINS` 填写 H5 实际使用的地址。直接菜名检索优先在本地执行，模型只接收需要理解的烹饪描述。
 
 ## 测试
 

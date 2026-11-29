@@ -1,6 +1,21 @@
 <template>
   <view class="page">
-    <view v-if="recipe" class="content">
+    <view v-if="externalRecipe" class="content">
+      <text class="category">HowToCook 开放菜谱</text>
+      <text class="title">{{ externalRecipe.name }}</text>
+      <text class="meta">请按原料与包装信息核对过敏原和忌口。</text>
+      <view v-for="section in externalSections" :key="section.title" class="section">
+        <text class="section-title">{{ section.title }}</text>
+        <text class="external-copy" selectable>{{ section.content }}</text>
+      </view>
+      <view class="trace-card">
+        <text class="trace-title">来源与版本</text>
+        <text class="trace-line">Anduin2017 / HowToCook · The Unlicense</text>
+        <text class="trace-line">版本 {{ howToCookVersion.slice(0, 12) }}</text>
+        <button class="source-button" @tap="copyExternalSource">复制原文链接</button>
+      </view>
+    </view>
+    <view v-else-if="recipe" class="content">
       <text class="category">{{ recipe.category }}</text>
       <text class="title">{{ recipe.name }}</text>
       <text v-if="offlineCopy" class="item-note">当前显示本机副本 · {{ recipe.version }}</text>
@@ -94,6 +109,7 @@ import { computed, ref } from 'vue'
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import { cloudApiEnabled, CloudHttpError, requestCloudRecipe } from '../../adapters/cloud'
 import { getRecipeById } from '../../data/m2'
+import { getHowToCookRecipe, howToCookSourceUrl, howToCookVersion } from '../../data/howtocook'
 import { runtimeConfig } from '../../config/runtime'
 import { contentUnavailableReason, isContentAvailable } from '../../services/content'
 import { scaleRecipeAmount } from '../../services/recipe-amount'
@@ -104,6 +120,17 @@ import type { RecipeTemplate } from '../../types/domain'
 const recipe = ref<RecipeTemplate>()
 const recipeId = ref('')
 const expectedVersion = ref('')
+const externalRecipe = computed(() => getHowToCookRecipe(recipeId.value))
+const externalSections = computed(() => {
+  const source = externalRecipe.value
+  if (!source) return []
+  return [
+    { title: '原料和工具', content: source.ingredients },
+    { title: '用量', content: source.amounts },
+    { title: '做法', content: source.steps },
+    { title: '补充说明', content: source.notes },
+  ].filter(section => section.content)
+})
 const offlineCopy = ref(false)
 const loading = ref(false)
 const favorite = ref(false)
@@ -146,6 +173,7 @@ function moveCookingStep(offset: number) {
 }
 
 async function refreshRecipe() {
+  if (externalRecipe.value) return
   const requestId = ++detailRequestId
   const id = recipeId.value
   const version = expectedVersion.value
@@ -188,6 +216,10 @@ async function refreshRecipe() {
       storageMessage.value = '浏览记录未保存，仍可查看食谱。'
     }
   }
+}
+
+function copyExternalSource() {
+  if (externalRecipe.value) uni.setClipboardData({ data: howToCookSourceUrl(externalRecipe.value.path) })
 }
 
 function toggleFavorite() {
@@ -258,6 +290,8 @@ onUnload(() => { detailRequestId += 1 })
 .safety-card { color: #5c4018; background: #fff1d5; }
 .safety-line { margin-top: 10rpx; font-size: 23rpx; line-height: 1.65; }
 .trace-card { background: #edf1ee; }
+.external-copy { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: #2d3f38; font-size: 26rpx; line-height: 1.65; }
+.source-button { margin: 16rpx 0 0; color: #123d35; background: #fffef9; font-size: 24rpx; }
 .trace-title { color: #31473f; font-size: 25rpx; font-weight: 800; }
 .favorite-button { margin-top: 24rpx; color: #123d35; background: #e5eee7; border-radius: 20rpx; font-size: 26rpx; }
 .feedback-options { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }

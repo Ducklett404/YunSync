@@ -21,8 +21,8 @@ from .cache import ResilientCache
 from .config import Settings
 from .database import ContentRepository, Database, DatabaseUnavailable, seed_demo_content
 from .maas import MaaSClient
-from .natural import NaturalRecommendationService
-from .schemas import NaturalRecommendationRequest, PantryRecommendationRequest, TodayRecommendationRequest
+from .natural import NaturalRecommendationService, lookup_recipe_terms
+from .schemas import NaturalRecommendationRequest, PantryRecommendationRequest, RecipeSearchRequest, TodayRecommendationRequest
 from .services import YunSyncService, recipe_to_dict
 from .weather import WeatherClient
 
@@ -190,6 +190,10 @@ def create_app(
     @app.post("/v1/recommendations/natural")
     def recommendations_natural(payload: NaturalRecommendationRequest):
         return natural.recommend(payload)
+
+    @app.post("/v1/recipes/search-terms")
+    def recipe_search_terms(payload: RecipeSearchRequest):
+        return lookup_recipe_terms(payload.text, maas)
 
     @app.get("/v1/recipes/{recipe_id}")
     def recipe_detail(recipe_id: str, version: Annotated[str | None, Query(min_length=1)] = None):

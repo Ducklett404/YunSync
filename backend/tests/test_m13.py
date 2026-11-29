@@ -35,6 +35,26 @@ def test_openapi_exposes_natural_route(app_client):
     assert schema["paths"]["/v1/recommendations/natural"]["post"]["requestBody"]
 
 
+def test_deepseek_search_extracts_terms_and_removes_contact_info(tmp_path):
+    settings = make_settings(tmp_path, maas_api_url="https://api.deepseek.com/chat/completions",
+                             maas_api_key="test-only", maas_model="deepseek-flash")
+    app = create_app(settings)
+    def reply(request):
+        body = json.loads(request.content)
+        assert body["thinking"] == {"type": "disabled"}
+        assert body["response_format"] == {"type": "json_object"}
+        assert "example.com" not in body["messages"][-1]["content"]
+        return completion({"dishNames": [], "ingredients": ["豆腐", "香菇"]})
+
+    app.state.maas.client = httpx.Client(transport=httpx.MockTransport(reply))
+    from fastapi.testclient import TestClient
+    with TestClient(app) as client:
+        result = client.post("/v1/recipes/search-terms", json={"text": "有豆腐和香菇，联系方式 me@example.com"}).json()
+        assert result == {"status": "assisted", "query": {"dishNames": [], "ingredients": ["豆腐", "香菇"]}}
+        skipped = client.post("/v1/recipes/search-terms", json={"text": "花生过敏，可以做什么"}).json()
+        assert skipped == {"status": "skipped", "query": None}
+
+
 def test_rules_fallback_keeps_audited_recipe_and_no_raw_text(app_client):
     result = app_client.state.natural.recommend(natural_request("有点着凉，想喝点粥"))
     assert result["main"]["source"].startswith("demo-")

@@ -10,6 +10,7 @@ const cloudApiTimeoutMs = positiveNumber(environment.VITE_YUNSYNC_API_TIMEOUT_MS
 export const runtimeConfig = {
   dataMode,
   cloudApiBaseUrl: (environment.VITE_YUNSYNC_API_BASE_URL || '').trim().replace(/\/$/, ''),
+  recipeSearchApiBaseUrl: (environment.VITE_YUNSYNC_SEARCH_API_BASE_URL || '').trim().replace(/\/$/, ''),
   cloudApiTimeoutMs,
   cloudNaturalTimeoutMs: positiveNumber(environment.VITE_YUNSYNC_NATURAL_TIMEOUT_MS, cloudApiTimeoutMs),
   weatherEndpoint: (environment.VITE_YUNSYNC_WEATHER_ENDPOINT || '').trim(),

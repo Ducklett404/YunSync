@@ -7,13 +7,14 @@ import re
 import threading
 import time
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import ValidationError
 
 from .cache import ResilientCache
 from .config import Settings
-from .schemas import ExplanationChoice, NaturalTags
+from .schemas import ExplanationChoice, NaturalTags, RecipeSearchTerms
 
 
 PROMPT_VERSION = "m13-controlled-v1"
@@ -25,7 +26,7 @@ logger = logging.getLogger("yunsync.maas")
 
 
 class MaaSClient:
-    """Huawei MaaS V2 Chat client. Model output is never treated as a recipe."""
+    """Chat Completions client for Huawei MaaS and DeepSeek."""
 
     def __init__(self, settings: Settings, cache: ResilientCache, client: httpx.Client | None = None):
         self.settings = settings
@@ -68,6 +69,11 @@ class MaaSClient:
                 {"role": "user", "content": prompt},
             ],
         }
+        endpoint = urlsplit(self.settings.maas_api_url or "")
+        if endpoint.scheme == "https" and endpoint.hostname == "api.deepseek.com":
+            body["max_tokens"] = body.pop("max_completion_tokens")
+            body["thinking"] = {"type": "disabled"}
+            body["response_format"] = {"type": "json_object"}
         for attempt in range(self.settings.maas_retries + 1):
             try:
                 response = self.client.post(
@@ -143,6 +149,14 @@ class MaaSClient:
 
         data, status = self._complete("explain", prompt, validate)
         return (data["clauses"], status) if data is not None else (None, status)
+
+    def search_terms(self, text: str) -> tuple[dict[str, Any] | None, str]:
+        prompt = json.dumps({
+            "task": "提取检索关键词并输出 JSON。dishNames 只填用户明确想找的菜名，不要把单个食材当成菜名。ingredients 填用户明确提到的食材。空字段用 []，不得新增菜谱或杜撰食材。",
+            "schema": RecipeSearchTerms.model_json_schema(),
+            "text": text,
+        }, ensure_ascii=False)
+        return self._complete("recipe-search", prompt, lambda value: RecipeSearchTerms.model_validate(value).model_dump())
 
 
 def mentioned_ingredients(text: str, allowed: list[str]) -> list[str]:

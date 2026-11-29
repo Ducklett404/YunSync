@@ -44,10 +44,19 @@ EXPLANATION_TEXT = {
 
 
 def _private_text(value: str) -> str:
+    value = re.sub(r"\bsk-[A-Za-z0-9_-]{16,}\b", "[密钥已移除]", value)
     value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[邮箱已移除]", value)
     value = re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[电话已移除]", value)
     value = re.sub(r"(?<!\d)\d{17}[\dXx](?!\d)", "[证件号已移除]", value)
     return re.sub(r"我叫[\u4e00-\u9fa5]{2,4}", "[姓名已移除]", value)
+
+
+def lookup_recipe_terms(text: str, maas: MaaSClient) -> dict[str, Any]:
+    unsupported = URGENT_TERMS + OUT_OF_SCOPE_TERMS + MEDICAL_TERMS + UNSUPPORTED_RESTRICTIONS
+    if any(term in text for term in unsupported) or re.search(r"过敏|不耐受|忌口|不能吃|不吃|别放|不要放|不能放|不能加|不要加|不加|不放|无麸质|素食|清真", text):
+        return {"status": "skipped", "query": None}
+    query, status = maas.search_terms(_private_text(text))
+    return {"status": "assisted" if query else status, "query": query}
 
 
 def _restrictions_from_text(text: str, known: list[str]) -> list[str]:
